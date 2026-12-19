@@ -5,8 +5,8 @@ Kinds APART and TOGETHER take 2 guest ids; PIN (R2 F2) takes 1 guest id and a ta
 from api.deps import get_repo
 from api.http import (
     ApiError,
-    expires_at,
     handle_errors,
+    item_expires_at,
     json_response,
     parse_json_body,
     path_param,
@@ -50,7 +50,7 @@ def handler(event, context):
         "guestIds": list(constraint.guest_ids),
         **({"tableId": constraint.table_id} if constraint.kind == "PIN" else {}),
         "createdAt": now_iso(),
-        "expiresAt": expires_at(),
+        "expiresAt": item_expires_at(meta),
     }
     repo.put_constraint(event_id, item)
 

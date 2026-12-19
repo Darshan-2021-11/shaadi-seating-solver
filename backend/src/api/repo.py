@@ -159,6 +159,37 @@ class Repo:
     def delete_constraints(self, event_id: str, constraint_ids: list[str]) -> list[str]:
         return [c for c in constraint_ids if self.delete_constraint(event_id, c)]
 
+    # AP13 (R2 F7): rewrite expiresAt on every item of the event
+    def set_event_expiry(self, event_id: str, end_date: str, expires: int) -> int:
+        """Query every key of the event, then UpdateItem each with the new expiresAt; META also
+        gets endDate. Returns the item count."""
+        kwargs = {
+            "KeyConditionExpression": Key("PK").eq(event_pk(event_id)),
+            "ProjectionExpression": "PK, SK",
+        }
+        keys: list[dict] = []
+        while True:
+            resp = self.table.query(**kwargs)
+            keys.extend({"PK": i["PK"], "SK": i["SK"]} for i in resp.get("Items", []))
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                break
+            kwargs["ExclusiveStartKey"] = lek
+        for key in sorted(keys, key=lambda k: k["SK"] != "META"):
+            if key["SK"] == "META":
+                self.table.update_item(
+                    Key=key,
+                    UpdateExpression="SET expiresAt = :e, endDate = :d",
+                    ExpressionAttributeValues={":e": expires, ":d": end_date},
+                )
+            else:
+                self.table.update_item(
+                    Key=key,
+                    UpdateExpression="SET expiresAt = :e",
+                    ExpressionAttributeValues={":e": expires},
+                )
+        return len(keys)
+
     # AP10
     def delete_event(self, event_id: str) -> int:
         """Deletes every item with PK = EVENT#<eventId>, META last. Returns the item count."""

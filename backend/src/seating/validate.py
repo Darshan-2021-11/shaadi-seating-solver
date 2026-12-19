@@ -2,6 +2,7 @@
 
 import secrets
 from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
 
 from seating.errors import ValidationError
 from seating.models import KINDS, PAIR_KINDS, WARMTH, Constraint, Problem, Table
@@ -259,3 +260,25 @@ def validate_new_constraint(problem: Problem, kind, guest_ids, table_id=None) ->
     new = Constraint(id="c_" + secrets.token_hex(6), kind=kind, guest_ids=(a, b))
     validate_problem(replace(problem, constraints=problem.constraints + (new,)))
     return new
+
+
+MAX_END_DAYS = 365
+
+
+def validate_end_date(value, today=None):
+    """Optional event end date 'YYYY-MM-DD': today or later (UTC), at most 365 days ahead.
+    Returns a date, or None when value is None."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or len(value) != 10:
+        raise _event_error("endDate must be a date like 2026-12-31")
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        raise _event_error("endDate must be a date like 2026-12-31") from None
+    now = today or datetime.now(UTC).date()
+    if parsed < now:
+        raise _event_error("endDate must be today or later")
+    if parsed > now + timedelta(days=MAX_END_DAYS):
+        raise _event_error(f"endDate must be at most {MAX_END_DAYS} days ahead")
+    return parsed

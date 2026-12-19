@@ -7,6 +7,7 @@ import hmac
 import json
 import time
 import traceback
+from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal
 
 from api.log import log_event
@@ -110,6 +111,24 @@ def require_token(event: dict, meta: dict) -> None:
 
 def expires_at(days: int = 30) -> int:
     return int(time.time()) + days * 86400
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
+GRACE_DAYS = 7
+
+
+def expires_at_for_end_date(end_date: date) -> int:
+    """End of end_date (23:59:59 IST) plus 7 days, as epoch seconds (R2 F7)."""
+    end = datetime(end_date.year, end_date.month, end_date.day, 23, 59, 59, tzinfo=IST)
+    return int(end.timestamp()) + GRACE_DAYS * 86400
+
+
+def item_expires_at(meta: dict | None) -> int:
+    """expiresAt for a new item of an existing event: the event's own value, so later writes
+    never shorten or extend the deletion date. Falls back to 30 days for legacy events."""
+    if meta and meta.get("expiresAt") is not None:
+        return int(meta["expiresAt"])
+    return expires_at()
 
 
 def _failed(route: str, status: int, code: str, message: str, tb: str | None = None) -> dict:

@@ -10,6 +10,8 @@ prints `E2E FAIL: <check>: <detail>` and exits 1. Never prints guest names or to
 import argparse
 import json
 import re
+import socket
+import ssl
 import sys
 import time
 import urllib.error
@@ -27,16 +29,42 @@ class CheckFail(Exception):
     pass
 
 
+CONNECT_ATTEMPTS = 4
+
+
+def _is_connect_error(exc: BaseException) -> bool:
+    """True for errors that happen before any HTTP response: TLS handshake or connect
+    timeouts, resets. Never true for an HTTP status."""
+    if isinstance(exc, urllib.error.HTTPError):
+        return False
+    if isinstance(exc, urllib.error.URLError):
+        return _is_connect_error(exc.reason) if isinstance(exc.reason, BaseException) else True
+    return isinstance(exc, (ssl.SSLError, socket.timeout, TimeoutError, ConnectionResetError))
+
+
+def urlopen_retry(req):
+    """urlopen with up to 4 tries (backoff 1, 2, 4 s) on connection or handshake errors only.
+    The request never reached the API, so a retry cannot apply a write twice. Returns
+    (status, body bytes, headers); HTTP error statuses are returned, not retried."""
+    for attempt in range(CONNECT_ATTEMPTS):
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return resp.status, resp.read(), resp.headers
+        except urllib.error.HTTPError as exc:
+            return exc.code, exc.read(), exc.headers
+        except (urllib.error.URLError, ssl.SSLError, OSError) as exc:
+            if not _is_connect_error(exc) or attempt == CONNECT_ATTEMPTS - 1:
+                raise
+            time.sleep(2**attempt)
+    raise AssertionError("unreachable")
+
+
 def request(method: str, url: str, body=None, headers=None):
     data = json.dumps(body).encode() if body is not None else None
     hdrs = {"content-type": "application/json"} if data is not None else {}
     hdrs.update(headers or {})
     req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            status, raw = resp.status, resp.read()
-    except urllib.error.HTTPError as exc:
-        status, raw = exc.code, exc.read()
+    status, raw, _ = urlopen_retry(req)
     try:
         parsed = json.loads(raw) if raw else None
     except ValueError:

@@ -47,6 +47,8 @@ def event_view(meta, guests_item, constraint_items, latest_solve, region) -> dic
             "eventId": meta["eventId"],
             "name": meta["name"],
             "createdAt": meta["createdAt"],
+            "endDate": meta.get("endDate"),
+            "expiresAt": meta.get("expiresAt"),
             "tables": meta["tables"],
             "guests": guests_item["guests"] if guests_item else [],
             "guestSummary": guests_item["summary"] if guests_item else None,

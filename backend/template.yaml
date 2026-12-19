@@ -64,6 +64,7 @@ Resources:
           - GET
           - POST
           - DELETE
+          - PATCH
           - OPTIONS
         ExposeHeaders:
           - apigw-requestid
@@ -273,6 +274,35 @@ Resources:
     UpdateReplacePolicy: Delete
     Properties:
       LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-delete-event"
+      RetentionInDays: 7
+
+  UpdateEventFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-update-event"
+      Handler: api.update_event.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt DataTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}
+            Method: PATCH
+
+  UpdateEventFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-update-event"
       RetentionInDays: 7
 
   SetWarmthFunction:

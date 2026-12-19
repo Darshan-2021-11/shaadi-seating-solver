@@ -13,7 +13,7 @@ TABLES = [
 
 EVENT_KEYS = {
     "eventId", "name", "createdAt", "tables", "guests", "guestSummary", "constraints",
-    "latestSolve",
+    "latestSolve", "endDate", "expiresAt",
 }
 
 

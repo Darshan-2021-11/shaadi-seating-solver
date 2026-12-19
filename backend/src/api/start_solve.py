@@ -12,8 +12,8 @@ from datetime import UTC, datetime
 from api.deps import get_repo, get_sfn
 from api.http import (
     ApiError,
-    expires_at,
     handle_errors,
+    item_expires_at,
     json_response,
     parse_json_body,
     path_param,
@@ -67,7 +67,7 @@ def handler(event, context):
         "finishedAt": None,
         "result": None,
         "error": None,
-        "expiresAt": expires_at(),
+        "expiresAt": item_expires_at(meta),
     }
     if keep is not None:
         item["keepSeatsFrom"] = keep

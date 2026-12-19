@@ -3,8 +3,8 @@
 from api.deps import get_repo
 from api.http import (
     ApiError,
-    expires_at,
     handle_errors,
+    item_expires_at,
     json_response,
     parse_json_body,
     path_param,
@@ -46,7 +46,7 @@ def handler(event, context):
         "summary": summary,
         "version": 0,
         "createdAt": now_iso(),
-        "expiresAt": expires_at(),
+        "expiresAt": item_expires_at(meta),
     }
     try:
         repo.put_guests(event_id, item, len(guests))

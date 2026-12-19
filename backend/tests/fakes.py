@@ -78,6 +78,15 @@ class FakeRepo:
             meta["constraintCount"] = meta.get("constraintCount", 0) - 1
         return True
 
+    def set_event_expiry(self, event_id: str, end_date: str, expires: int) -> int:
+        pk = event_pk(event_id)
+        keys = [k for k in self.items if k[0] == pk]
+        for k in keys:
+            self.items[k]["expiresAt"] = expires
+            if k[1] == "META":
+                self.items[k]["endDate"] = end_date
+        return len(keys)
+
     def delete_event(self, event_id: str) -> int:
         pk = event_pk(event_id)
         keys = [k for k in self.items if k[0] == pk]
