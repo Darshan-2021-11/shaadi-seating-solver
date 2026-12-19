@@ -1,7 +1,15 @@
 import { useState, type FormEvent } from "react";
 import { api, ApiError } from "../api";
 import HallPreview from "../components/HallPreview";
-import { buildTables, DEMO_HALL, toggleNumber, validateHallForm, type HallForm } from "../lib/hall";
+import {
+  buildTables,
+  DEMO_HALL,
+  MAX_GUESTS,
+  MAX_TOTAL_SEATS,
+  toggleNumber,
+  validateHallForm,
+  type HallForm,
+} from "../lib/hall";
 import { navigate } from "../lib/router";
 import { setToken } from "../lib/storage";
 
@@ -25,7 +33,8 @@ export default function CreatePage() {
 
   const validationError = validateHallForm(form);
   const tables = buildTables(form);
-  const chipCount = Math.max(0, Math.min(form.tableCount, 60));
+  // The total-seat cap bounds the table count: at 2 seats per table, at most MAX_TOTAL_SEATS / 2 tables.
+  const chipCount = Math.max(0, Math.min(form.tableCount, Math.floor(MAX_TOTAL_SEATS / 2)));
 
   function toggle(kind: ChipKind, n: number) {
     setForm((f) => {
@@ -70,7 +79,6 @@ export default function CreatePage() {
           <input
             type="number"
             min={1}
-            max={60}
             value={form.tableCount}
             onChange={(e) => setForm({ ...form, tableCount: toInt(e.target.value) })}
           />
@@ -86,6 +94,9 @@ export default function CreatePage() {
           />
         </label>
       </div>
+      <p className="muted" data-testid="caps">
+        {`Limits: up to ${MAX_GUESTS} guests, up to ${MAX_TOTAL_SEATS} seats total; 2–20 seats per table.`}
+      </p>
 
       {CHIP_ROWS.map((row) => (
         <fieldset key={row.kind} className={`chip-row chip-row-${row.kind}`}>

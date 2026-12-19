@@ -24,12 +24,26 @@ export class ApiError extends Error {
 
 const enc = encodeURIComponent;
 
+/** Extra write added by the 2026-12-19T16:35Z change (DELETE /events/{eventId}/constraints/{constraintId}).
+ * Kept outside the ApiClient contract of ARCHITECTURE §6.1; check support with hasDeleteConstraint. */
+export interface DeleteConstraintResponse {
+  deleted: string;
+}
+
+export interface ConstraintDeleter {
+  deleteConstraint(eventId: string, constraintId: string): Promise<DeleteConstraintResponse>;
+}
+
+export function hasDeleteConstraint<T extends object>(client: T): client is T & ConstraintDeleter {
+  return typeof (client as Partial<ConstraintDeleter>).deleteConstraint === "function";
+}
+
 export function createHttpClient(
   baseUrl: string,
   getToken: (eventId: string) => string | null,
   onActivity: (e: ActivityEntry) => void,
-): ApiClient {
-  async function call<T>(method: "GET" | "POST", path: string, eventId: string | null, body?: unknown): Promise<T> {
+): ApiClient & ConstraintDeleter {
+  async function call<T>(method: "GET" | "POST" | "DELETE", path: string, eventId: string | null, body?: unknown): Promise<T> {
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (eventId !== null) {
       const token = getToken(eventId);
@@ -79,5 +93,11 @@ export function createHttpClient(
       (await call<{ solve: SolveView }>("POST", `/events/${enc(eventId)}/solves`, eventId, {})).solve,
     getSolve: async (eventId: string, runId: string) =>
       (await call<{ solve: SolveView }>("GET", `/events/${enc(eventId)}/solves/${enc(runId)}`, eventId)).solve,
+    deleteConstraint: (eventId: string, constraintId: string) =>
+      call<DeleteConstraintResponse>(
+        "DELETE",
+        `/events/${enc(eventId)}/constraints/${enc(constraintId)}`,
+        eventId,
+      ),
   };
 }

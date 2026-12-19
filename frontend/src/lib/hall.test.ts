@@ -67,4 +67,11 @@ describe("validateHallForm", () => {
     expect(validateHallForm({ ...DEMO_HALL, seatsPerTable: 1 })).not.toBeNull();
     expect(validateHallForm({ ...DEMO_HALL, tableCount: 61 })).not.toBeNull();
   });
+
+  it("caps total seats at 400, not the table count", () => {
+    expect(validateHallForm({ ...DEMO_HALL, tableCount: 40, seatsPerTable: 10, draughty: [] })).toBeNull();
+    expect(validateHallForm({ ...DEMO_HALL, tableCount: 41, seatsPerTable: 10 })).toMatch(/at most 400/);
+    expect(validateHallForm({ ...DEMO_HALL, tableCount: 200, seatsPerTable: 2 })).toBeNull();
+    expect(validateHallForm({ ...DEMO_HALL, seatsPerTable: 21 })).not.toBeNull();
+  });
 });

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { api, ApiError } from "../api";
+import { hasDeleteConstraint } from "../api/client";
 import type { ConstraintKind, EventView } from "../api/types";
 import "./ConstraintsPanel.css";
 
@@ -9,6 +10,8 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
   const [kind, setKind] = useState<ConstraintKind>("APART");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
+  const [removing, setRemoving] = useState<string | null>(null);
 
   const sorted = useMemo(
     () =>
@@ -43,6 +46,31 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
       setError(err instanceof ApiError || err instanceof Error ? err.message : "Could not add the rule");
     } finally {
       setSending(false);
+    }
+  }
+
+  async function onRemove(constraintId: string) {
+    if (removing !== null) return;
+    setError(null);
+    if (!hasDeleteConstraint(api)) {
+      setError("Removing rules is not available");
+      return;
+    }
+    setRemoving(constraintId);
+    try {
+      await api.deleteConstraint(event.eventId, constraintId);
+      setRemoved((prev) => new Set(prev).add(constraintId));
+      onChanged();
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) {
+        setRemoved((prev) => new Set(prev).add(constraintId));
+        setError("Rule already removed");
+        onChanged();
+      } else {
+        setError(err instanceof Error ? err.message : "Could not remove the rule");
+      }
+    } finally {
+      setRemoving(null);
     }
   }
 
@@ -103,16 +131,29 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
         </p>
       )}
       <ul className="cp-rules" aria-label="Rules">
-        {event.constraints.map((c) => {
-          const [x, y] = c.guestIds;
-          const nx = nameById.get(x) ?? x;
-          const ny = nameById.get(y) ?? y;
-          return (
-            <li key={c.id} className={c.kind === "APART" ? "cp-apart" : "cp-together"}>
-              {c.kind === "APART" ? `🚫 Keep apart: ${nx} ↔ ${ny}` : `🤝 Keep together: ${nx} ↔ ${ny}`}
-            </li>
-          );
-        })}
+        {event.constraints
+          .filter((c) => !removed.has(c.id))
+          .map((c) => {
+            const [x, y] = c.guestIds;
+            const nx = nameById.get(x) ?? x;
+            const ny = nameById.get(y) ?? y;
+            return (
+              <li key={c.id} className={c.kind === "APART" ? "cp-apart" : "cp-together"}>
+                <span className="cp-rule-text">
+                  {c.kind === "APART" ? `🚫 Keep apart: ${nx} ↔ ${ny}` : `🤝 Keep together: ${nx} ↔ ${ny}`}
+                </span>
+                <button
+                  type="button"
+                  className="cp-remove"
+                  aria-label={`Remove rule ${c.kind} ${nx} and ${ny}`}
+                  disabled={removing !== null}
+                  onClick={() => onRemove(c.id)}
+                >
+                  Remove
+                </button>
+              </li>
+            );
+          })}
       </ul>
     </section>
   );

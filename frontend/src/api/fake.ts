@@ -1,5 +1,5 @@
 // FAKE API: in-memory store for local UI development only (VITE_USE_FAKE_API=1). Never deployed.
-import { ApiError } from "./client";
+import { ApiError, type ConstraintDeleter, type DeleteConstraintResponse } from "./client";
 import type {
   ActivityEntry,
   AddConstraintRequest,
@@ -176,7 +176,7 @@ function solveSimply(event: EventView): SolveResult {
   };
 }
 
-export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiClient {
+export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiClient & ConstraintDeleter {
   const store = new Map<string, FakeEvent>();
   let requestCount = 0;
 
@@ -212,14 +212,18 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         if (name.length < 1 || name.length > 80) {
           throw new ApiError("INVALID_EVENT", "name must be 1-80 characters", 422);
         }
-        if (!Array.isArray(req.tables) || req.tables.length < 1 || req.tables.length > 60) {
-          throw new ApiError("INVALID_EVENT", "tables must be a list of 1-60 tables", 422);
+        if (!Array.isArray(req.tables) || req.tables.length < 1) {
+          throw new ApiError("INVALID_EVENT", "tables must be a list of at least 1 table", 422);
         }
         req.tables.forEach((t, i) => {
           if (!Number.isInteger(t.capacity) || t.capacity < 2 || t.capacity > 20) {
             throw new ApiError("INVALID_EVENT", `tables[${i}].capacity must be 2-20`, 422);
           }
         });
+        const totalSeats = req.tables.reduce((sum, t) => sum + t.capacity, 0);
+        if (totalSeats > 400) {
+          throw new ApiError("INVALID_EVENT", `total seats must be at most 400 (got ${totalSeats})`, 422);
+        }
         const eventId = randomId(19);
         const event: EventView = {
           eventId,
@@ -296,6 +300,16 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         };
         event.constraints.push(constraint);
         return constraint;
+      });
+    },
+
+    deleteConstraint(eventId: string, constraintId: string): Promise<DeleteConstraintResponse> {
+      return run("DELETE", `/events/${enc(eventId)}/constraints/${enc(constraintId)}`, 200, () => {
+        const { event } = load(eventId);
+        const i = event.constraints.findIndex((c) => c.id === constraintId);
+        if (i < 0) throw new ApiError("NOT_FOUND", "Rule not found", 404);
+        event.constraints.splice(i, 1);
+        return { deleted: constraintId };
       });
     },
 
