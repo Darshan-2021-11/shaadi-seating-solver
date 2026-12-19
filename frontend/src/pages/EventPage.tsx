@@ -1,0 +1,117 @@
+import { useCallback, useEffect, useState } from "react";
+import { api, ApiError } from "../api";
+import type { EventView, SolveView } from "../api/types";
+import ConstraintsPanel from "../components/ConstraintsPanel";
+import GuestImportPanel from "../components/GuestImportPanel";
+import HallPreview from "../components/HallPreview";
+import Scoreboard from "../components/Scoreboard";
+import SeatingChart from "../components/SeatingChart";
+import SolvePanel from "../components/SolvePanel";
+import { getToken } from "../lib/storage";
+
+type LoadState =
+  | { kind: "loading" }
+  | { kind: "no-key" }
+  | { kind: "not-found" }
+  | { kind: "error"; message: string }
+  | { kind: "ready" };
+
+function errorState(err: unknown): LoadState {
+  if (err instanceof ApiError && err.status === 401) return { kind: "no-key" };
+  if (err instanceof ApiError && err.status === 404) return { kind: "not-found" };
+  return { kind: "error", message: err instanceof Error ? err.message : "Could not load the event" };
+}
+
+function NoKey() {
+  return (
+    <section className="card" role="alert">
+      <p>This browser does not hold the edit key for this event. Create a new event.</p>
+      <p>
+        <a href="#/">Create a new event</a>
+      </p>
+    </section>
+  );
+}
+
+export default function EventPage({ eventId }: { eventId: string }) {
+  const hasToken = getToken(eventId) !== null;
+  const [state, setState] = useState<LoadState>({ kind: "loading" });
+  const [event, setEvent] = useState<EventView | null>(null);
+  const [solve, setSolve] = useState<SolveView | null>(null);
+
+  useEffect(() => {
+    if (!hasToken) return;
+    let cancelled = false;
+    api.getEvent(eventId).then(
+      (ev) => {
+        if (cancelled) return;
+        setEvent(ev);
+        setSolve(ev.latestSolve);
+        setState({ kind: "ready" });
+      },
+      (err: unknown) => {
+        if (!cancelled) setState(errorState(err));
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [eventId, hasToken]);
+
+  const reload = useCallback(() => {
+    api.getEvent(eventId).then(
+      (ev) => {
+        setEvent(ev);
+        setState({ kind: "ready" });
+      },
+      (err: unknown) => setState(errorState(err)),
+    );
+  }, [eventId]);
+
+  if (!hasToken || state.kind === "no-key") return <NoKey />;
+  if (state.kind === "not-found") {
+    return (
+      <section className="card" role="alert">
+        <p>Event not found</p>
+        <p>
+          <a href="#/">Create a new event</a>
+        </p>
+      </section>
+    );
+  }
+  if (state.kind === "error") {
+    return (
+      <section className="card" role="alert">
+        <p>{state.message}</p>
+      </section>
+    );
+  }
+  if (state.kind === "loading" || event === null) {
+    return (
+      <section className="card">
+        <p className="muted">Loading event…</p>
+      </section>
+    );
+  }
+
+  return (
+    <div className="event-page">
+      <h2 className="event-name">{event.name}</h2>
+      <ol className="steps" aria-label="Steps">
+        <li>1 Hall</li>
+        <li>2 Guests</li>
+        <li>3 Rules</li>
+        <li>4 Seat them</li>
+      </ol>
+      <section className="card" aria-labelledby="step1-heading">
+        <h2 id="step1-heading">Step 1 · Hall</h2>
+        <HallPreview tables={event.tables} />
+      </section>
+      <GuestImportPanel event={event} onChanged={reload} />
+      <ConstraintsPanel event={event} onChanged={reload} />
+      <SolvePanel event={event} solve={solve} onSolveChange={setSolve} />
+      <Scoreboard event={event} solve={solve} />
+      <SeatingChart event={event} solve={solve} />
+    </div>
+  );
+}

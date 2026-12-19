@@ -1,0 +1,83 @@
+import type {
+  ActivityEntry,
+  AddConstraintRequest,
+  ApiClient,
+  ConstraintView,
+  CreateEventRequest,
+  CreateEventResponse,
+  EventView,
+  ImportGuestsResponse,
+  SolveView,
+} from "./types";
+
+export class ApiError extends Error {
+  code: string;
+  status: number;
+
+  constructor(code: string, message: string, status: number) {
+    super(message);
+    this.name = "ApiError";
+    this.code = code;
+    this.status = status;
+  }
+}
+
+const enc = encodeURIComponent;
+
+export function createHttpClient(
+  baseUrl: string,
+  getToken: (eventId: string) => string | null,
+  onActivity: (e: ActivityEntry) => void,
+): ApiClient {
+  async function call<T>(method: "GET" | "POST", path: string, eventId: string | null, body?: unknown): Promise<T> {
+    const headers: Record<string, string> = { "content-type": "application/json" };
+    if (eventId !== null) {
+      const token = getToken(eventId);
+      if (token) headers["x-edit-token"] = token;
+    }
+    const at = new Date().toISOString();
+    const t0 = performance.now();
+    let res: Response;
+    try {
+      res = await fetch(baseUrl + path, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch {
+      onActivity({ at, method, path, status: 0, ms: Math.round(performance.now() - t0), requestId: null });
+      throw new ApiError("NETWORK", "Could not reach the API", 0);
+    }
+    let data: unknown;
+    try {
+      data = await res.json();
+    } catch {
+      data = null;
+    }
+    const ms = Math.round(performance.now() - t0);
+    onActivity({ at, method, path, status: res.status, ms, requestId: res.headers.get("apigw-requestid") });
+    if (!res.ok) {
+      const err = (data as { error?: { code?: unknown; message?: unknown } } | null)?.error;
+      if (err && typeof err.code === "string") {
+        throw new ApiError(err.code, typeof err.message === "string" ? err.message : err.code, res.status);
+      }
+      throw new ApiError(`HTTP_${res.status}`, `Request failed with status ${res.status}`, res.status);
+    }
+    return data as T;
+  }
+
+  return {
+    createEvent: (req: CreateEventRequest) => call<CreateEventResponse>("POST", "/events", null, req),
+    getEvent: async (eventId: string) =>
+      (await call<{ event: EventView }>("GET", `/events/${enc(eventId)}`, eventId)).event,
+    importGuests: (eventId: string, csv: string) =>
+      call<ImportGuestsResponse>("POST", `/events/${enc(eventId)}/guests`, eventId, { csv }),
+    addConstraint: async (eventId: string, req: AddConstraintRequest) =>
+      (await call<{ constraint: ConstraintView }>("POST", `/events/${enc(eventId)}/constraints`, eventId, req))
+        .constraint,
+    startSolve: async (eventId: string) =>
+      (await call<{ solve: SolveView }>("POST", `/events/${enc(eventId)}/solves`, eventId, {})).solve,
+    getSolve: async (eventId: string, runId: string) =>
+      (await call<{ solve: SolveView }>("GET", `/events/${enc(eventId)}/solves/${enc(runId)}`, eventId)).solve,
+  };
+}

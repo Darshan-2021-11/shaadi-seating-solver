@@ -1,0 +1,129 @@
+import { useState, type FormEvent } from "react";
+import { api, ApiError } from "../api";
+import HallPreview from "../components/HallPreview";
+import { buildTables, DEMO_HALL, toggleNumber, validateHallForm, type HallForm } from "../lib/hall";
+import { navigate } from "../lib/router";
+import { setToken } from "../lib/storage";
+
+type ChipKind = "warm" | "draughty" | "accessible";
+
+const CHIP_ROWS: { kind: ChipKind; label: string }[] = [
+  { kind: "warm", label: "Warm (near heaters) 🔥" },
+  { kind: "draughty", label: "Draughty (near entrance) 🌬️" },
+  { kind: "accessible", label: "Wheelchair space ♿" },
+];
+
+function toInt(value: string): number {
+  const n = Number.parseInt(value, 10);
+  return Number.isNaN(n) ? 0 : n;
+}
+
+export default function CreatePage() {
+  const [form, setForm] = useState<HallForm>(DEMO_HALL);
+  const [sending, setSending] = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
+
+  const validationError = validateHallForm(form);
+  const tables = buildTables(form);
+  const chipCount = Math.max(0, Math.min(form.tableCount, 60));
+
+  function toggle(kind: ChipKind, n: number) {
+    setForm((f) => {
+      const next = { ...f, [kind]: toggleNumber(f[kind], n) };
+      // Warm and draughty are exclusive: selecting one removes the other.
+      if (kind === "warm" && next.warm.includes(n)) next.draughty = f.draughty.filter((x) => x !== n);
+      if (kind === "draughty" && next.draughty.includes(n)) next.warm = f.warm.filter((x) => x !== n);
+      return next;
+    });
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    if (validationError || sending) return;
+    setSending(true);
+    setApiError(null);
+    try {
+      const res = await api.createEvent({ name: form.name.trim(), tables });
+      setToken(res.eventId, res.editToken);
+      navigate(`#/e/${encodeURIComponent(res.eventId)}`);
+    } catch (err) {
+      setApiError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setSending(false);
+    }
+  }
+
+  return (
+    <form className="card create-page" onSubmit={onSubmit} aria-labelledby="create-heading">
+      <h2 id="create-heading">Step 1 · Hall</h2>
+      <div className="field-row">
+        <label className="field field-wide">
+          <span>Event name</span>
+          <input
+            type="text"
+            value={form.name}
+            maxLength={80}
+            onChange={(e) => setForm({ ...form, name: e.target.value })}
+          />
+        </label>
+        <label className="field">
+          <span>Number of tables</span>
+          <input
+            type="number"
+            min={1}
+            max={60}
+            value={form.tableCount}
+            onChange={(e) => setForm({ ...form, tableCount: toInt(e.target.value) })}
+          />
+        </label>
+        <label className="field">
+          <span>Seats per table</span>
+          <input
+            type="number"
+            min={2}
+            max={20}
+            value={form.seatsPerTable}
+            onChange={(e) => setForm({ ...form, seatsPerTable: toInt(e.target.value) })}
+          />
+        </label>
+      </div>
+
+      {CHIP_ROWS.map((row) => (
+        <fieldset key={row.kind} className={`chip-row chip-row-${row.kind}`}>
+          <legend>{row.label}</legend>
+          <div className="chips">
+            {Array.from({ length: chipCount }, (_, i) => i + 1).map((n) => {
+              const on = form[row.kind].includes(n);
+              return (
+                <button
+                  key={n}
+                  type="button"
+                  className={on ? `chip chip-on chip-${row.kind}` : "chip"}
+                  aria-pressed={on}
+                  onClick={() => toggle(row.kind, n)}
+                >
+                  T{n}
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      ))}
+
+      <h3>Hall preview</h3>
+      <HallPreview tables={tables} />
+
+      {validationError && <p className="form-error">{validationError}</p>}
+      {apiError && (
+        <p className="form-error" role="alert">
+          {apiError}
+        </p>
+      )}
+
+      <div className="actions">
+        <button type="submit" className="primary" disabled={sending || validationError !== null}>
+          Create event
+        </button>
+      </div>
+    </form>
+  );
+}
