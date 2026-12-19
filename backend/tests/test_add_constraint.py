@@ -63,7 +63,8 @@ def test_apart_uncles_201_and_reversed_duplicate_409(repo, ready, capsys):
     status, body = post(event_id, token, {"kind": "APART", "guestIds": pair})
     assert status == 201
     con = body["constraint"]
-    assert set(con) == {"id", "kind", "guestIds", "createdAt"}
+    assert set(con) == {"id", "kind", "guestIds", "tableId", "createdAt"}
+    assert con["tableId"] is None
     assert con["kind"] == "APART" and con["guestIds"] == sorted(pair)
     assert con["id"].startswith("c_")
     item = repo.items[("EVENT#" + event_id, "CON#" + con["id"])]

@@ -11,6 +11,9 @@ W_GROUP_PAIR = 1
 W_ELDER_WARM = 6
 W_GUEST_WARM = 1
 W_DRAUGHT = 1
+# Late-RSVP re-solve (R2 F3): per guest seated at a different table than in the keepSeatsFrom
+# run. Only active when a previous plan is given; every other weight above is unchanged.
+MOVE_PENALTY = 6
 
 
 @dataclass(frozen=True)
@@ -91,6 +94,22 @@ def apart_partners(problem: Problem) -> dict[str, frozenset[str]]:
     return {k: frozenset(v) for k, v in acc.items()}
 
 
+def pin_tables(problem: Problem, units: Sequence[Unit] | None = None) -> dict[str, str]:
+    """Unit id -> table id for every unit that has a pinned member (PIN constraints)."""
+    pins = [c for c in problem.constraints if c.kind == "PIN"]
+    if not pins:
+        return {}
+    if units is None:
+        units = build_units(problem)
+    unit_of = {gid: u.id for u in units for gid in u.guest_ids}
+    out: dict[str, str] = {}
+    for c in pins:
+        uid = unit_of.get(c.guest_ids[0])
+        if uid is not None and c.table_id is not None:
+            out.setdefault(uid, c.table_id)
+    return out
+
+
 def _apart_pairs(members: Sequence[Guest], partners: Mapping[str, frozenset[str]]) -> int:
     ids = {g.id for g in members}
     count = 0
@@ -102,9 +121,14 @@ def _apart_pairs(members: Sequence[Guest], partners: Mapping[str, frozenset[str]
 
 
 def table_objective(
-    table: Table, members: Sequence[Guest], partners: Mapping[str, frozenset[str]]
+    table: Table,
+    members: Sequence[Guest],
+    partners: Mapping[str, frozenset[str]],
+    previous: Mapping[str, str] | None = None,
 ) -> tuple[int, int]:
-    """Return (soft score, hard count) for one table. Never counts TOGETHER_SPLIT."""
+    """Return (soft score, hard count) for one table. Never counts TOGETHER_SPLIT.
+    With `previous` (guest id -> table id of the keepSeatsFrom plan), each member who sat at a
+    different table there costs MOVE_PENALTY; guests absent from `previous` cost nothing."""
     seated = len(members)
     groups = Counter(g.group for g in members if g.group is not None)
     score = W_GROUP_PAIR * sum(n * (n - 1) // 2 for n in groups.values())
@@ -113,6 +137,10 @@ def table_objective(
             score += W_ELDER_WARM if "elder" in g.tags else W_GUEST_WARM
     elif table.warmth == "draughty":
         score -= W_DRAUGHT * seated
+    if previous:
+        score -= MOVE_PENALTY * sum(
+            1 for g in members if previous.get(g.id, table.id) != table.id
+        )
 
     hard = max(0, seated - table.capacity)
     hard += _apart_pairs(members, partners)
@@ -161,8 +189,13 @@ def _violation(code: str, table_id: str | None, guest_ids, message: str) -> dict
     return {"code": code, "tableId": table_id, "guestIds": sorted(guest_ids), "message": message}
 
 
-def evaluate(problem: Problem, assignment: Mapping[str, str]) -> Evaluation:
-    """Score an assignment. Raises ValueError if a guest has no table or a table id is unknown."""
+def evaluate(
+    problem: Problem,
+    assignment: Mapping[str, str],
+    previous: Mapping[str, str] | None = None,
+) -> Evaluation:
+    """Score an assignment. Raises ValueError if a guest has no table or a table id is unknown.
+    `previous` is the keepSeatsFrom plan (guest id -> table id); it adds the MOVE_PENALTY term."""
     seating = assignment_to_tables(problem, assignment)
     by_id = {g.id: g for g in problem.guests}
     partners = apart_partners(problem)
@@ -170,7 +203,7 @@ def evaluate(problem: Problem, assignment: Mapping[str, str]) -> Evaluation:
     score = 0
     hard = 0
     for t in problem.tables:
-        s, h = table_objective(t, [by_id[i] for i in seating[t.id]], partners)
+        s, h = table_objective(t, [by_id[i] for i in seating[t.id]], partners, previous)
         score += s
         hard += h
 
@@ -199,8 +232,24 @@ def evaluate(problem: Problem, assignment: Mapping[str, str]) -> Evaluation:
                 )
             )
     tables_by_id = {t.id: t for t in problem.tables}
-    apart_satisfied = apart_total = together_satisfied = together_total = 0
+    apart_satisfied = apart_total = together_satisfied = together_total = pins_kept = 0
     for c in problem.constraints:
+        if c.kind == "PIN":
+            gid = c.guest_ids[0]
+            if assignment.get(gid) == c.table_id:
+                pins_kept += 1
+            else:
+                hard += 1
+                label = tables_by_id[c.table_id].label if c.table_id in tables_by_id else c.table_id
+                violations.append(
+                    _violation(
+                        "PIN_BROKEN",
+                        c.table_id,
+                        [gid],
+                        f"{gid} is pinned to {label} but sits elsewhere",
+                    )
+                )
+            continue
         a, b = c.guest_ids
         same = assignment.get(a) is not None and assignment.get(a) == assignment.get(b)
         if c.kind == "APART":
@@ -245,6 +294,9 @@ def evaluate(problem: Problem, assignment: Mapping[str, str]) -> Evaluation:
     b = len(grouped)
     group_counts = Counter((assignment[g.id], g.group) for g in grouped)
     a = sum(1 for g in grouped if group_counts[(assignment[g.id], g.group)] > 1)
+    prev = previous or {}
+    moved = sum(1 for g in problem.guests if prev.get(g.id, assignment[g.id]) != assignment[g.id])
+    added = 0 if previous is None else sum(1 for g in problem.guests if g.id not in prev)
     metrics = {
         "guestsSeated": len(problem.guests),
         "tablesUsed": sum(1 for ids in seating.values() if ids),
@@ -259,5 +311,8 @@ def evaluate(problem: Problem, assignment: Mapping[str, str]) -> Evaluation:
         "apartTotal": apart_total,
         "togetherSatisfied": together_satisfied,
         "togetherTotal": together_total,
+        "pinsKept": pins_kept,
+        "guestsMoved": moved,
+        "guestsAdded": added,
     }
     return Evaluation(score=score, hard_violations=hard, violations=violations, metrics=metrics)

@@ -4,6 +4,7 @@ from api.deps import get_repo
 from api.log import log_event
 from seating.errors import ValidationError
 from seating.validate import validate_problem
+from workflow.previous import previous_plan
 
 
 class ProblemInvalid(Exception):
@@ -19,6 +20,10 @@ def handler(event, context):
         validate_problem(problem)
     except ValidationError as exc:
         raise ProblemInvalid(f"{exc.code}: {exc.message}") from exc
+    try:
+        keep, previous = previous_plan(get_repo(), event_id, event["runId"])
+    except RuntimeError as exc:
+        raise ProblemInvalid(f"KEEP_SEATS_NOT_FOUND: {exc}") from exc
     log_event(
         "problem_prepared",
         eventId=event_id,
@@ -26,6 +31,8 @@ def handler(event, context):
         guests=len(problem.guests),
         tables=len(problem.tables),
         constraints=len(problem.constraints),
+        keepSeatsFrom=keep,
+        keptGuests=sum(1 for g in problem.guests if previous and g.id in previous),
     )
     return {
         "eventId": event["eventId"],

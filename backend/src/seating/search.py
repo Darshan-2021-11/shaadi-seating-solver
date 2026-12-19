@@ -1,7 +1,11 @@
 """Seating search: greedy start, simulated annealing, best-of-seeds (ARCHITECTURE.md §4.9).
 
 The search places whole units (§4.2), never single guests, so TOGETHER_SPLIT is always 0 in its
-output. A run is deterministic for a given (problem, seed, iterations): the only randomness is
+output. A unit with a pinned member (PIN rule, R2 F2) starts at its pin table and never moves.
+With `previous` (the keepSeatsFrom plan, R2 F3) units start at their old table, new units are
+placed greedily, and the objective gains -MOVE_PENALTY per guest away from their old table.
+Without pins or `previous` the run is identical to the original solver.
+A run is deterministic for a given (problem, seed, iterations): the only randomness is
 random.Random(seed), and no step iterates over a set or depends on hash order.
 """
 
@@ -20,6 +24,7 @@ from seating.scoring import (
     assignment_to_tables,
     build_units,
     evaluate,
+    pin_tables,
     table_objective,
 )
 
@@ -39,10 +44,13 @@ class Solution:
 
 
 def _objective(
-    table: Table, members: Sequence[Guest], partners: Mapping[str, frozenset[str]]
+    table: Table,
+    members: Sequence[Guest],
+    partners: Mapping[str, frozenset[str]],
+    previous: Mapping[str, str] | None = None,
 ) -> int:
     """Search objective of one table: soft - HARD_PENALTY * hard."""
-    soft, hard = table_objective(table, members, partners)
+    soft, hard = table_objective(table, members, partners, previous)
     return soft - HARD_PENALTY * hard
 
 
@@ -64,20 +72,52 @@ def _apart_clash(
     return False
 
 
-def greedy_initial(problem: Problem, units: list[Unit]) -> dict[str, str]:
-    """Unit id -> table id. Deterministic: each unit goes to the feasible table with the best
-    soft gain (ties: earliest table); with no feasible table, to the table with the most
-    remaining seats, preferring tables that pass the accessible and draught checks."""
+def start_tables(
+    problem: Problem, units: list[Unit], previous: Mapping[str, str] | None = None
+) -> dict[str, str]:
+    """Unit id -> table id for units whose start table is fixed before the greedy pass: pinned
+    units at their pin table, then (with `previous`) every other unit with a member in the old
+    plan at the table most of those members used (ties: earliest table)."""
+    fixed = pin_tables(problem, units)
+    if previous:
+        order = {t.id: i for i, t in enumerate(problem.tables)}
+        for u in units:
+            if u.id in fixed:
+                continue
+            old = [previous[g] for g in u.guest_ids if previous.get(g) in order]
+            if old:
+                fixed[u.id] = min(set(old), key=lambda t: (-old.count(t), order[t]))
+    return fixed
+
+
+def greedy_initial(
+    problem: Problem,
+    units: list[Unit],
+    fixed: Mapping[str, str] | None = None,
+    previous: Mapping[str, str] | None = None,
+) -> dict[str, str]:
+    """Unit id -> table id. Units in `fixed` (unit id -> table id) are placed first, as given.
+    Deterministic: each other unit goes to the feasible table with the best soft gain (ties:
+    earliest table); with no feasible table, to the table with the most remaining seats,
+    preferring tables that pass the accessible and draught checks."""
     tables = problem.tables
     if units and not tables:
         raise ValueError("the problem has no tables")
     by_id = {g.id: g for g in problem.guests}
     partners = apart_partners(problem)
     seated: list[list[Guest]] = [[] for _ in tables]
-    soft = [table_objective(t, [], partners)[0] for t in tables]
     placed: dict[str, str] = {}
+    if fixed:
+        index = {t.id: i for i, t in enumerate(tables)}
+        for u in units:
+            if u.id in fixed:
+                seated[index[fixed[u.id]]].extend(by_id[gid] for gid in u.guest_ids)
+                placed[u.id] = fixed[u.id]
+    soft = [table_objective(t, seated[i], partners, previous)[0] for i, t in enumerate(tables)]
     order = sorted(units, key=lambda u: (not u.needs_accessible, not u.has_elder, -u.size, u.id))
     for u in order:
+        if u.id in placed:
+            continue
         guests = [by_id[gid] for gid in u.guest_ids]
         best = -1
         best_gain = best_soft = 0
@@ -88,23 +128,30 @@ def greedy_initial(problem: Problem, units: list[Unit]) -> dict[str, str]:
                 or _apart_clash(guests, seated[i], partners)
             ):
                 continue
-            s = table_objective(t, seated[i] + guests, partners)[0]
+            s = table_objective(t, seated[i] + guests, partners, previous)[0]
             if best < 0 or s - soft[i] > best_gain:
                 best, best_gain, best_soft = i, s - soft[i], s
         if best < 0:
             allowed = [i for i, t in enumerate(tables) if _passes_rules(t, u)]
             pool = allowed or list(range(len(tables)))
             best = max(pool, key=lambda i: tables[i].capacity - len(seated[i]))
-            best_soft = table_objective(tables[best], seated[best] + guests, partners)[0]
+            best_soft = table_objective(tables[best], seated[best] + guests, partners, previous)[0]
         seated[best] = seated[best] + guests
         soft[best] = best_soft
         placed[u.id] = tables[best].id
     return {u.id: placed[u.id] for u in units}
 
 
-def solve(problem: Problem, seed: int, iterations: int = DEFAULT_ITERATIONS) -> Solution:
+def solve(
+    problem: Problem,
+    seed: int,
+    iterations: int = DEFAULT_ITERATIONS,
+    previous: Mapping[str, str] | None = None,
+) -> Solution:
     """Greedy start, then simulated annealing with unit "move" and "swap" steps. Each step
-    recomputes only the 2 affected tables. Returns the best plan seen."""
+    recomputes only the 2 affected tables. Returns the best plan seen. Pinned units never move.
+    `previous` (guest id -> table id) is the keepSeatsFrom plan: it seeds the start and turns on
+    the MOVE_PENALTY term."""
     t0 = time.perf_counter()
     rng = random.Random(seed)
     units = build_units(problem)
@@ -115,12 +162,14 @@ def solve(problem: Problem, seed: int, iterations: int = DEFAULT_ITERATIONS) -> 
     unit_guests = [[by_id[gid] for gid in u.guest_ids] for u in units]
     owner = {gid: k for k, u in enumerate(units) for gid in u.guest_ids}  # guest id -> unit index
 
-    start = greedy_initial(problem, units)
+    pinned = pin_tables(problem, units)
+    locked = [u.id in pinned for u in units]  # unit index -> never moves
+    start = greedy_initial(problem, units, start_tables(problem, units, previous), previous)
     where = [table_index[start[u.id]] for u in units]  # unit index -> table index
     members: list[list[Guest]] = [[] for _ in tables]
     for k, ti in enumerate(where):
         members[ti].extend(unit_guests[k])
-    obj = [_objective(t, members[ti], partners) for ti, t in enumerate(tables)]
+    obj = [_objective(t, members[ti], partners, previous) for ti, t in enumerate(tables)]
     total = best_total = sum(obj)
     best_where = where.copy()
 
@@ -132,7 +181,7 @@ def solve(problem: Problem, seed: int, iterations: int = DEFAULT_ITERATIONS) -> 
             u = rng.randrange(n_units)
             b = rng.randrange(n_tables)
             a, v = where[u], -1
-            if a == b:
+            if a == b or locked[u]:
                 continue
             new_a = [g for g in members[a] if owner[g.id] != u]
             new_b = members[b] + unit_guests[u]
@@ -140,12 +189,12 @@ def solve(problem: Problem, seed: int, iterations: int = DEFAULT_ITERATIONS) -> 
             u = rng.randrange(n_units)
             v = rng.randrange(n_units)
             a, b = where[u], where[v]
-            if a == b:
+            if a == b or locked[u] or locked[v]:
                 continue
             new_a = [g for g in members[a] if owner[g.id] != u] + unit_guests[v]
             new_b = [g for g in members[b] if owner[g.id] != v] + unit_guests[u]
-        obj_a = _objective(tables[a], new_a, partners)
-        obj_b = _objective(tables[b], new_b, partners)
+        obj_a = _objective(tables[a], new_a, partners, previous)
+        obj_b = _objective(tables[b], new_b, partners, previous)
         delta = (obj_a + obj_b) - (obj[a] + obj[b])
         if delta >= 0 or rng.random() < math.exp(delta / temp):
             members[a], members[b] = new_a, new_b
@@ -160,7 +209,7 @@ def solve(problem: Problem, seed: int, iterations: int = DEFAULT_ITERATIONS) -> 
 
     table_of = {gid: tables[best_where[k]].id for k, u in enumerate(units) for gid in u.guest_ids}
     assignment = {g.id: table_of[g.id] for g in problem.guests}
-    evaluation = evaluate(problem, assignment)
+    evaluation = evaluate(problem, assignment, previous)
     return Solution(
         seed=seed,
         assignment=assignment,

@@ -153,6 +153,36 @@ Resources:
       LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-import-guests"
       RetentionInDays: 7
 
+  RsvpFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-rsvp"
+      Handler: api.rsvp.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+              Resource: !GetAtt DataTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}/guests/rsvp
+            Method: POST
+
+  RsvpFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-rsvp"
+      RetentionInDays: 7
+
   AddConstraintFunction:
     Type: AWS::Serverless::Function
     Properties:

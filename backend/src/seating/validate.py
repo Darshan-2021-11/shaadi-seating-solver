@@ -4,8 +4,8 @@ import secrets
 from dataclasses import replace
 
 from seating.errors import ValidationError
-from seating.models import KINDS, WARMTH, Constraint, Problem, Table
-from seating.scoring import build_units
+from seating.models import KINDS, PAIR_KINDS, WARMTH, Constraint, Problem, Table
+from seating.scoring import Unit, build_units
 
 MAX_TOTAL_SEATS = 400
 MIN_CAPACITY = 2
@@ -90,7 +90,7 @@ def validate_problem(problem: Problem) -> None:
                     "UNKNOWN_GUEST", f"Constraint {c.id} names unknown guest {gid}"
                 )
     for c in problem.constraints:
-        if c.guest_ids[0] == c.guest_ids[1]:
+        if c.kind in PAIR_KINDS and c.guest_ids[0] == c.guest_ids[1]:
             raise ValidationError(
                 "SAME_GUEST", f"Constraint {c.id} names guest {c.guest_ids[0]} twice"
             )
@@ -110,8 +110,10 @@ def validate_problem(problem: Problem) -> None:
             )
     unit_of = {gid: u.id for u in units for gid in u.guest_ids}
     for c in problem.constraints:
+        if c.kind != "APART":
+            continue
         a, b = c.guest_ids
-        if c.kind == "APART" and unit_of[a] == unit_of[b]:
+        if unit_of[a] == unit_of[b]:
             raise ValidationError(
                 "CONFLICTING_CONSTRAINTS",
                 f"{a} and {b} must sit apart but are in the same household or keep-together group",
@@ -131,9 +133,103 @@ def validate_problem(problem: Problem) -> None:
             "NOT_ENOUGH_NON_DRAUGHTY_SEATS",
             f"{need_warm} guests sit with elders, but non-draughty tables have {warm_seats} seats",
         )
+    _check_pins(problem, units, unit_of)
 
 
-def validate_new_constraint(problem: Problem, kind, guest_ids) -> Constraint:
+def _check_pins(problem: Problem, units: list[Unit], unit_of: dict[str, str]) -> None:
+    """R2 F2 pin rules, in the contract's order. INVALID_CONSTRAINT for a pin that can never
+    hold on its own; CONFLICTING_CONSTRAINTS when two rules contradict each other."""
+    pins = [c for c in problem.constraints if c.kind == "PIN"]
+    if not pins:
+        return
+    tables = {t.id: t for t in problem.tables}
+    unit_by_id = {u.id: u for u in units}
+    for c in pins:
+        if c.table_id not in tables:
+            raise ValidationError(
+                "INVALID_CONSTRAINT", f"Pin {c.id} names unknown table {c.table_id}"
+            )
+    # unit id -> distinct pinned table ids, in pin order
+    unit_tables: dict[str, list[str]] = {}
+    for c in pins:
+        lst = unit_tables.setdefault(unit_of[c.guest_ids[0]], [])
+        if c.table_id not in lst:
+            lst.append(c.table_id)
+    for t in problem.tables:
+        pinned = [uid for uid, tids in sorted(unit_tables.items()) if t.id in tids]
+        size = sum(unit_by_id[uid].size for uid in pinned)
+        if size > t.capacity:
+            raise ValidationError(
+                "INVALID_CONSTRAINT",
+                f"Pinned households need {size} seats at {t.label}, which has {t.capacity}",
+            )
+    for c in pins:
+        u = unit_by_id[unit_of[c.guest_ids[0]]]
+        t = tables[c.table_id]
+        if u.needs_accessible and not t.accessible:
+            raise ValidationError(
+                "INVALID_CONSTRAINT",
+                f"{c.guest_ids[0]} sits with a wheelchair user, "
+                f"and {t.label} has no wheelchair space",
+            )
+        if u.has_elder and t.warmth == "draughty":
+            raise ValidationError(
+                "INVALID_CONSTRAINT",
+                f"{c.guest_ids[0]} sits with an elder, and {t.label} is draughty",
+            )
+    for uid, tids in sorted(unit_tables.items()):
+        if len(tids) > 1:
+            raise ValidationError(
+                "CONFLICTING_CONSTRAINTS",
+                f"The household of {uid} is pinned to more than one table",
+            )
+    for c in problem.constraints:
+        if c.kind != "APART":
+            continue
+        a, b = c.guest_ids
+        ta, tb = unit_tables.get(unit_of[a]), unit_tables.get(unit_of[b])
+        if ta and tb and ta[0] == tb[0]:
+            raise ValidationError(
+                "CONFLICTING_CONSTRAINTS",
+                f"{a} and {b} must sit apart but are pinned to the same table",
+            )
+
+
+def _validate_new_pin(problem: Problem, guest_ids, table_id) -> Constraint:
+    if (
+        not isinstance(guest_ids, list)
+        or len(guest_ids) != 1
+        or not isinstance(guest_ids[0], str)
+        or not isinstance(table_id, str)
+        or not table_id
+    ):
+        raise ValidationError(
+            "INVALID_CONSTRAINT", "PIN needs exactly 1 guest id and a tableId"
+        )
+    if len(problem.constraints) >= MAX_CONSTRAINTS:
+        raise ValidationError(
+            "TOO_MANY_CONSTRAINTS", f"An event can have at most {MAX_CONSTRAINTS} rules"
+        )
+    gid = guest_ids[0]
+    if gid not in {g.id for g in problem.guests}:
+        raise ValidationError("UNKNOWN_GUEST", f"Unknown guest {gid}")
+    if table_id not in {t.id for t in problem.tables}:
+        raise ValidationError("INVALID_CONSTRAINT", f"Unknown table {table_id}")
+    for c in problem.constraints:
+        if c.kind == "PIN" and c.guest_ids == (gid,) and c.table_id == table_id:
+            raise ValidationError(
+                "DUPLICATE_CONSTRAINT", f"{gid} is already pinned to {table_id}"
+            )
+    new = Constraint(
+        id="c_" + secrets.token_hex(6), kind="PIN", guest_ids=(gid,), table_id=table_id
+    )
+    validate_problem(replace(problem, constraints=problem.constraints + (new,)))
+    return new
+
+
+def validate_new_constraint(problem: Problem, kind, guest_ids, table_id=None) -> Constraint:
+    if kind == "PIN":
+        return _validate_new_pin(problem, guest_ids, table_id)
     if (
         kind not in KINDS
         or not isinstance(guest_ids, list)
@@ -141,7 +237,8 @@ def validate_new_constraint(problem: Problem, kind, guest_ids) -> Constraint:
         or not all(isinstance(g, str) for g in guest_ids)
     ):
         raise ValidationError(
-            "INVALID_CONSTRAINT", "kind must be APART or TOGETHER with exactly 2 guest ids"
+            "INVALID_CONSTRAINT",
+            "kind must be APART or TOGETHER with exactly 2 guest ids, or PIN with 1",
         )
     if len(problem.constraints) >= MAX_CONSTRAINTS:
         raise ValidationError(

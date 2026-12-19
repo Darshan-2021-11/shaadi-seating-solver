@@ -14,6 +14,7 @@ def constraint_view(item) -> dict:
         "id": item["constraintId"],
         "kind": item["kind"],
         "guestIds": list(item["guestIds"]),
+        "tableId": item.get("tableId"),
         "createdAt": item["createdAt"],
     }
 

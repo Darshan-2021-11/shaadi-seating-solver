@@ -44,6 +44,7 @@ def handler(event, context):
         "entity": "GUEST_LIST",
         "guests": guest_dicts,
         "summary": summary,
+        "version": 0,
         "createdAt": now_iso(),
         "expiresAt": expires_at(),
     }

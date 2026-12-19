@@ -47,6 +47,21 @@ class FakeRepo:
         if meta is not None:
             meta["guestCount"] = guest_count
 
+    def update_guests(
+        self, event_id: str, fields: dict, expected_version: int, guest_count: int
+    ) -> None:
+        item = self.items.get((event_pk(event_id), "GUESTS"))
+        if item is None or int(item.get("version") or 0) != expected_version:
+            raise ConditionalCheckFailed("guest list version changed")
+        item.update(copy.deepcopy(fields))
+        item["version"] = expected_version + 1
+        meta = self.items.get((event_pk(event_id), "META"))
+        if meta is not None:
+            meta["guestCount"] = guest_count
+
+    def delete_constraints(self, event_id: str, constraint_ids: list[str]) -> list[str]:
+        return [c for c in constraint_ids if self.delete_constraint(event_id, c)]
+
     def put_constraint(self, event_id: str, item: dict) -> None:
         self._put_new(item)
         meta = self.items.get((event_pk(event_id), "META"))
@@ -86,6 +101,15 @@ class FakeRepo:
         pk = event_pk(event_id)
         sks = sorted(sk for (p, sk) in self.items if p == pk and sk.startswith("SOLVE#"))
         return self._get(pk, sks[-1]) if sks else None
+
+    def get_running_solve(self, event_id: str) -> dict | None:
+        pk = event_pk(event_id)
+        sks = sorted((sk for (p, sk) in self.items if p == pk and sk.startswith("SOLVE#")),
+                     reverse=True)
+        for sk in sks:
+            if self.items[(pk, sk)].get("status") == "RUNNING":
+                return self._get(pk, sk)
+        return None
 
     def load_problem(self, event_id: str):
         return problem_from_items(*self.get_event_items(event_id))

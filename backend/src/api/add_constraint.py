@@ -1,4 +1,6 @@
-"""POST /events/{eventId}/constraints (ARCHITECTURE.md §4.7, §6, AP4). Adds one rule."""
+"""POST /events/{eventId}/constraints (ARCHITECTURE.md §4.7, §6, AP4). Adds one rule.
+
+Kinds APART and TOGETHER take 2 guest ids; PIN (R2 F2) takes 1 guest id and a tableId."""
 
 from api.deps import get_repo
 from api.http import (
@@ -28,6 +30,7 @@ def handler(event, context):
 
     kind = body.get("kind")
     guest_ids = body.get("guestIds")
+    table_id = body.get("tableId")
 
     problem = repo.load_problem(event_id)
     if problem is None:
@@ -36,7 +39,7 @@ def handler(event, context):
         raise ApiError(409, "GUESTS_NOT_IMPORTED", "Import guests before adding rules.")
 
     # ValidationError is mapped by handle_errors via status_for (409 duplicate, 422 others).
-    constraint = validate_new_constraint(problem, kind, guest_ids)
+    constraint = validate_new_constraint(problem, kind, guest_ids, table_id)
 
     item = {
         "PK": event_pk(event_id),
@@ -45,6 +48,7 @@ def handler(event, context):
         "constraintId": constraint.id,
         "kind": constraint.kind,
         "guestIds": list(constraint.guest_ids),
+        **({"tableId": constraint.table_id} if constraint.kind == "PIN" else {}),
         "createdAt": now_iso(),
         "expiresAt": expires_at(),
     }

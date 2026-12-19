@@ -4,7 +4,8 @@ from dataclasses import dataclass
 
 WARMTH = ("warm", "neutral", "draughty")
 TAGS = ("elder", "wheelchair")
-KINDS = ("APART", "TOGETHER")
+KINDS = ("APART", "TOGETHER", "PIN")
+PAIR_KINDS = ("APART", "TOGETHER")
 
 
 @dataclass(frozen=True)
@@ -28,8 +29,9 @@ class Guest:
 @dataclass(frozen=True)
 class Constraint:
     id: str  # "c_" + 12 lowercase hex chars
-    kind: str  # "APART" or "TOGETHER"
-    guest_ids: tuple[str, str]  # two different guest ids, sorted ascending
+    kind: str  # "APART", "TOGETHER" or "PIN"
+    guest_ids: tuple[str, ...]  # APART/TOGETHER: 2 different ids, sorted; PIN: 1 id
+    table_id: str | None = None  # PIN only: the table the guest's unit is fixed to
 
 
 @dataclass(frozen=True)
@@ -83,12 +85,19 @@ def guest_to_dict(g: Guest) -> dict:
 
 
 def constraint_from_dict(d: dict) -> Constraint:
-    a, b = d["guestIds"]
-    return Constraint(id=d["id"], kind=d["kind"], guest_ids=(a, b))
+    return Constraint(
+        id=d["id"],
+        kind=d["kind"],
+        guest_ids=tuple(d["guestIds"]),
+        table_id=d.get("tableId"),
+    )
 
 
 def constraint_to_dict(c: Constraint) -> dict:
-    return {"id": c.id, "kind": c.kind, "guestIds": sorted(c.guest_ids)}
+    out = {"id": c.id, "kind": c.kind, "guestIds": sorted(c.guest_ids)}
+    if c.kind == "PIN":
+        out["tableId"] = c.table_id
+    return out
 
 
 def problem_from_dicts(tables: list[dict], guests: list[dict], constraints: list[dict]) -> Problem:

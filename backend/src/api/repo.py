@@ -32,7 +32,12 @@ def _conditional(fn, **kwargs):
 
 
 def constraint_item_to_dict(item: dict) -> dict:
-    return {"id": item["constraintId"], "kind": item["kind"], "guestIds": list(item["guestIds"])}
+    return {
+        "id": item["constraintId"],
+        "kind": item["kind"],
+        "guestIds": list(item["guestIds"]),
+        "tableId": item.get("tableId"),
+    }
 
 
 class Repo:
@@ -90,6 +95,37 @@ class Repo:
             ExpressionAttributeValues={":n": guest_count},
         )
 
+    # AP11 (R2 F3): rewrite the guest list under an optimistic version
+    def update_guests(
+        self, event_id: str, fields: dict, expected_version: int, guest_count: int
+    ) -> None:
+        """SET the given GUESTS fields plus version = expected_version + 1, only if the stored
+        version still equals expected_version (a GUESTS item without `version` counts as 0).
+        Raises ConditionalCheckFailed on a concurrent change. Then sets META guestCount."""
+        names = {"#ver": "version"}
+        values: dict[str, object] = {":v": expected_version, ":next": expected_version + 1}
+        sets = ["#ver = :next"]
+        for i, (key, value) in enumerate(fields.items()):
+            names[f"#f{i}"] = key
+            values[f":f{i}"] = value
+            sets.append(f"#f{i} = :f{i}")
+        cond = "attribute_exists(PK) AND #ver = :v"
+        if expected_version == 0:
+            cond = "attribute_exists(PK) AND (attribute_not_exists(#ver) OR #ver = :v)"
+        _conditional(
+            self.table.update_item,
+            Key={"PK": event_pk(event_id), "SK": "GUESTS"},
+            UpdateExpression="SET " + ", ".join(sets),
+            ConditionExpression=cond,
+            ExpressionAttributeNames=names,
+            ExpressionAttributeValues=values,
+        )
+        self.table.update_item(
+            Key={"PK": event_pk(event_id), "SK": "META"},
+            UpdateExpression="SET guestCount = :n",
+            ExpressionAttributeValues={":n": guest_count},
+        )
+
     # AP4
     def put_constraint(self, event_id: str, item: dict) -> None:
         _conditional(
@@ -118,6 +154,10 @@ class Repo:
             ExpressionAttributeValues={":minus": -1},
         )
         return True
+
+    # AP9 for many rules (R2 F3 late RSVP). Returns the ids that existed and were deleted.
+    def delete_constraints(self, event_id: str, constraint_ids: list[str]) -> list[str]:
+        return [c for c in constraint_ids if self.delete_constraint(event_id, c)]
 
     # AP10
     def delete_event(self, event_id: str) -> int:
@@ -193,6 +233,25 @@ class Repo:
         )
         items = resp.get("Items", [])
         return items[0] if items else None
+
+    # AP7 variant (R2 F3): newest RUNNING solve, small projection
+    def get_running_solve(self, event_id: str) -> dict | None:
+        kwargs = {
+            "KeyConditionExpression": Key("PK").eq(event_pk(event_id))
+            & Key("SK").begins_with("SOLVE#"),
+            "ScanIndexForward": False,
+            "ProjectionExpression": "runId, #s, keepSeatsFrom",
+            "ExpressionAttributeNames": {"#s": "status"},
+        }
+        while True:
+            resp = self.table.query(**kwargs)
+            for item in resp.get("Items", []):
+                if item.get("status") == "RUNNING":
+                    return item
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                return None
+            kwargs["ExclusiveStartKey"] = lek
 
     def load_problem(self, event_id: str) -> Problem | None:
         meta, guests_item, constraint_items = self.get_event_items(event_id)
