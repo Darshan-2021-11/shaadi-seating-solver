@@ -11,9 +11,9 @@ export interface CandidateSummary { seed: number; score: number; hardViolations:
 export interface SolveResult { bestSeed: number; score: number; hardViolations: number; violations: Violation[]; assignment: Record<string, string[]>; metrics: SolveMetrics; candidates: CandidateSummary[]; }
 export type SolveStatus = "RUNNING" | "DONE" | "FAILED";
 export interface SolveView { runId: string; status: SolveStatus; startedAt: string; finishedAt: string | null; executionArn: string | null; consoleUrl: string | null; result: SolveResult | null; error: { code: string; message: string } | null; }
-export interface EventView { eventId: string; name: string; createdAt: string; tables: TableView[]; guests: GuestView[]; guestSummary: GuestSummary | null; constraints: ConstraintView[]; latestSolve: SolveView | null; }
+export interface EventView { eventId: string; name: string; createdAt: string; tables: TableView[]; guests: GuestView[]; guestSummary: GuestSummary | null; constraints: ConstraintView[]; latestSolve: SolveView | null; /** F7: optional "YYYY-MM-DD" the event ends on. */ endDate?: string | null; /** F7: epoch seconds when all event data is deleted. */ expiresAt?: number; }
 export interface NewTable { label: string; capacity: number; warmth: Warmth; accessible: boolean; }
-export interface CreateEventRequest { name: string; tables: NewTable[]; }
+export interface CreateEventRequest { name: string; tables: NewTable[]; /** F7: optional, today or later (UTC), at most 365 days ahead. */ endDate?: string; }
 export interface CreateEventResponse { eventId: string; editToken: string; event: EventView; }
 export interface ImportGuestsResponse { guestCount: number; summary: GuestSummary; guests: GuestView[]; }
 export interface AddConstraintRequest { kind: ConstraintKind; guestIds: [string, string]; }
@@ -42,5 +42,7 @@ export interface ApiClient {
   rsvp?(eventId: string, token: string, req: RsvpRequest): Promise<RsvpResponse>;
   /** F1 (T17a): plain-English rules. */
   parseRules?(eventId: string, token: string, text: string): Promise<ParseRulesResponse>;
+  /** F7 (T23): PATCH /events/{eventId} with {endDate}. Optional, so older clients and mocks stay valid. */
+  setEndDate?(eventId: string, token: string, endDate: string): Promise<EventView>;
   setTableWarmth?(eventId: string, tableId: string, warmth: "warm" | "neutral"): Promise<EventView>;
 }

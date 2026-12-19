@@ -1,62 +1,119 @@
-.cp-form {
+/* Rule builder: a card with a segmented control, then the pickers, then the action. */
+.cp-builder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.cp-builder-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.cp-builder-title {
+  margin: 0;
+  font-size: var(--fs-md);
+  letter-spacing: 0.06em;
+}
+
+.cp-help {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+/* Segmented control: native radios stay in the DOM (keyboard + screen readers), drawn as one pill group. */
+.cp-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0;
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 3px;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--field);
+}
+
+.cp-seg legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cp-seg-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.cp-seg-opt input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.cp-seg-opt:hover {
+  background: rgba(255, 214, 10, 0.16);
+}
+
+.cp-seg-opt:has(input:checked),
+.cp-seg-opt:has(input:checked):hover {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.cp-seg-opt:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.cp-fields {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--space-3) var(--space-4);
 }
 
-.cp-field {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--fs-sm);
-  min-width: 0;
-  flex: 1 1 14rem;
-}
-
-
-.cp-kind {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-
-.cp-kind legend {
-  font-family: var(--font-display);
-  font-weight: 500;
-  font-size: var(--fs-sm);
-  padding: 0;
-  margin-bottom: var(--space-2);
-}
-
-.cp-kind label {
+.cp-add {
+  flex: none;
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 44px;
-  padding: 0 var(--space-4) 0 var(--space-3);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-pill);
-  cursor: pointer;
-  transition:
-    border-color var(--dur-fast) ease,
-    background-color var(--dur-fast) ease;
 }
 
-.cp-kind label:hover,
-.cp-kind label:has(input:checked) {
-  border-color: var(--accent-soft);
-  background: rgba(255, 214, 10, 0.1);
-}
-
+/* Rules list: one styled row per rule. */
 .cp-rules {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-5) 0 0;
   padding: 0;
   list-style: none;
   display: flex;
@@ -64,51 +121,105 @@
   gap: var(--space-2);
 }
 
-.cp-rules li {
+.cp-rule {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   border-radius: var(--radius-md);
-  border: 1px solid var(--border);
-  border-left-width: 3px;
+  border: 2px solid var(--border);
+  background: var(--card);
   animation: cp-in var(--dur-base) var(--ease-out) both;
 }
 
-.cp-rules li.cp-apart {
-  border-left-color: var(--apart);
+.cp-rule:hover {
+  border-color: var(--border-strong);
+}
+
+.cp-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 6.5rem;
+  padding: 2px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.cp-apart .cp-badge {
   background: var(--danger-bg);
+  color: var(--apart);
+  border: 1px solid var(--apart);
 }
 
-.cp-rules li.cp-together {
-  border-left-color: var(--together);
-  background: var(--ok-bg);
+.cp-together .cp-badge {
+  background: #0d2b22;
+  color: var(--together);
+  border: 1px solid var(--together);
 }
 
-.cp-rules li.cp-pin {
-  border-left-color: var(--accent);
-  background: rgba(255, 214, 10, 0.08);
-}
-
-.cp-table select {
-  min-height: 44px;
+.cp-pin .cp-badge {
+  background: var(--yellow);
+  color: var(--on-yellow);
+  border: 1px solid var(--yellow);
 }
 
 .cp-rule-text {
+  flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
 }
 
 .cp-remove {
   flex: none;
-  min-height: 34px;
-  padding: 0.25rem 0.9rem;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 36px;
+  padding: 0.2rem 0.8rem;
+  border-color: var(--border-strong);
+  color: var(--muted);
+  font-size: var(--fs-xs);
 }
 
 .cp-remove:hover:not(:disabled) {
   border-color: var(--danger);
-  background: rgba(255, 138, 128, 0.12);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+@media (max-width: 480px) {
+  .cp-builder {
+    padding: var(--space-3) var(--space-3) var(--space-4);
+  }
+
+  .cp-seg {
+    display: grid;
+    width: 100%;
+    border-radius: var(--radius-md);
+  }
+
+  .cp-seg-opt {
+    border-radius: var(--radius-sm);
+  }
+
+  .cp-rule {
+    flex-wrap: wrap;
+  }
+
+  .cp-rule-text {
+    flex-basis: 100%;
+    order: 3;
+  }
+
+  .cp-remove {
+    margin-left: auto;
+  }
 }
 
 @keyframes cp-in {

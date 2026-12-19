@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import type { EventView, GuestView, SolveView, TableView } from "../api/types";
 import { buildTableCards, constraintMarks, groupColorMap, NO_GROUP_COLOR, pinnedGuestIds, type Mark } from "../lib/chart";
 import Icon from "./icons";
+import "./ReseatBanner.css";
 import "./SeatingChart.css";
 
 const MARK_STYLE: Record<Mark, { border: string; title: string }> = {
@@ -75,10 +76,13 @@ export default function SeatingChart({
   event,
   solve,
   highlight,
+  outOfDate,
 }: {
   event: EventView;
   solve: SolveView | null;
   highlight?: ChipHighlight | null;
+  /** The guest list or rules changed after this plan was made. */
+  outOfDate?: boolean;
 }) {
   if (solve?.status !== "DONE" || !solve.result) return null;
   const colors = groupColorMap(event.guests);
@@ -88,7 +92,14 @@ export default function SeatingChart({
 
   return (
     <section className="card seating-chart" data-testid="seating-chart" aria-labelledby="seating-heading">
-      <h2 id="seating-heading">Seating plan</h2>
+      <h2 id="seating-heading">
+        Seating plan
+        {outOfDate && (
+          <span className="out-of-date" data-testid="out-of-date">
+            Out of date
+          </span>
+        )}
+      </h2>
       <ul className="sc-legend" aria-label="Legend">
         {Object.entries(colors).map(([group, color]) => (
           <li key={group}>

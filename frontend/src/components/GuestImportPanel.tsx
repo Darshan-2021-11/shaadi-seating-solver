@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent } from "react";
 import { api, ApiError } from "../api";
 import type { EventView } from "../api/types";
+import GuestTabs from "./GuestTabs";
 import "./GuestImportPanel.css";
 
 const MAX_BYTES = 200_000;
@@ -69,38 +70,7 @@ export default function GuestImportPanel({ event, onChanged }: { event: EventVie
         </>
       ) : (
         <>
-          <ul className="gi-chips" aria-label="Guest summary">
-            <li className="gi-chip">{s.guests} guests</li>
-            <li className="gi-chip">{s.households} households</li>
-            <li className="gi-chip">{s.groups} groups</li>
-            <li className="gi-chip">{s.elders} elders</li>
-            <li className="gi-chip">{s.wheelchair} wheelchair users</li>
-          </ul>
-          <details className="gi-list">
-            <summary>See guest list</summary>
-            <div className="gi-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Household</th>
-                    <th>Group</th>
-                    <th>Tags</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {event.guests.map((g) => (
-                    <tr key={g.id}>
-                      <td>{g.name}</td>
-                      <td>{g.household ?? ""}</td>
-                      <td>{g.group ?? ""}</td>
-                      <td>{g.tags.join(", ")}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
+          <GuestTabs guests={event.guests} summary={s} />
         </>
       )}
     </section>

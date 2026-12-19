@@ -106,3 +106,73 @@
 .ev-delete {
   padding: 0.45rem 0.8rem;
 }
+
+.ev-section {
+  margin-top: var(--space-5);
+}
+
+.ev-section-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--fs-md);
+  letter-spacing: 0.06em;
+}
+
+.ev-count {
+  min-width: 1.6rem;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  text-align: center;
+  font-size: var(--fs-sm);
+}
+
+.ev-section .ev-grid {
+  margin-top: 0;
+}
+
+.ev-deletes {
+  color: var(--danger);
+}
+
+.ev-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.ev-edit-field {
+  flex: none;
+}
+
+.ev-edit-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.ev-edit-actions .primary {
+  min-height: 40px;
+  padding: 0.4rem 1.1rem;
+  font-size: var(--fs-sm);
+  box-shadow: 3px 3px 0 var(--blue);
+}
+
+.ev-edit-help {
+  margin: 0;
+  font-size: var(--fs-sm);
+}
+
+.ev-change {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0.45rem 0.8rem;
+}

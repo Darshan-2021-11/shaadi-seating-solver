@@ -10,6 +10,7 @@ import {
   validateHallForm,
   type HallForm,
 } from "../lib/hall";
+import { maxEndDate, todayUtc } from "../lib/dates";
 import { navigate } from "../lib/router";
 import { addStoredEvent, setToken } from "../lib/storage";
 import Icon, { type IconName } from "../components/icons";
@@ -30,10 +31,16 @@ function toInt(value: string): number {
 
 export default function CreatePage() {
   const [form, setForm] = useState<HallForm>(DEMO_HALL);
+  const [endDate, setEndDate] = useState("");
   const [sending, setSending] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
 
-  const validationError = validateHallForm(form);
+  const today = todayUtc();
+  const endError =
+    endDate !== "" && (endDate < today || endDate > maxEndDate())
+      ? "Pick an end date from today up to one year ahead."
+      : null;
+  const validationError = validateHallForm(form) ?? endError;
   const tables = buildTables(form);
   // The total-seat cap bounds the table count: at 2 seats per table, at most MAX_TOTAL_SEATS / 2 tables.
   const chipCount = Math.max(0, Math.min(form.tableCount, Math.floor(MAX_TOTAL_SEATS / 2)));
@@ -54,9 +61,14 @@ export default function CreatePage() {
     setSending(true);
     setApiError(null);
     try {
-      const res = await api.createEvent({ name: form.name.trim(), tables });
+      const res = await api.createEvent({ name: form.name.trim(), tables, ...(endDate !== "" ? { endDate } : {}) });
       setToken(res.eventId, res.editToken);
-      addStoredEvent({ eventId: res.eventId, name: res.event?.name ?? form.name.trim(), createdAt: res.event?.createdAt ?? new Date().toISOString() });
+      addStoredEvent({
+        eventId: res.eventId,
+        name: res.event?.name ?? form.name.trim(),
+        createdAt: res.event?.createdAt ?? new Date().toISOString(),
+        endDate: endDate !== "" ? endDate : null,
+      });
       navigate(`#/e/${encodeURIComponent(res.eventId)}`);
     } catch (err) {
       setApiError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
@@ -98,6 +110,24 @@ export default function CreatePage() {
             onChange={(e) => setForm({ ...form, seatsPerTable: toInt(e.target.value) })}
           />
         </label>
+      </div>
+      <div className="field-row">
+        <label className="field end-date-field">
+          <span>
+            Event ends on <em className="optional">optional</em>
+          </span>
+          <input
+            type="date"
+            value={endDate}
+            min={today}
+            max={maxEndDate()}
+            aria-describedby="end-date-help"
+            onChange={(e) => setEndDate(e.target.value)}
+          />
+        </label>
+        <p className="muted end-date-help" id="end-date-help">
+          All data is deleted 7 days after this date
+        </p>
       </div>
       <p className="muted" data-testid="caps">
         {`Limits: up to ${MAX_GUESTS} guests, up to ${MAX_TOTAL_SEATS} seats total; 2–20 seats per table.`}

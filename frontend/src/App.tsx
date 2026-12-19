@@ -1,4 +1,5 @@
 import { API_MODE } from "./api";
+import Icon from "./components/icons";
 import ActivityPanel from "./components/ActivityPanel";
 import CreatePage from "./pages/CreatePage";
 import EventPage from "./pages/EventPage";
@@ -14,7 +15,12 @@ export default function App() {
       <header className="app-header">
         <div className="wrap">
           <nav className="app-nav" aria-label="Main">
-            <a href="#/events">Events</a>
+            <a href="#/events" className="nav-events">
+              <Icon name="calendar" /> Events
+            </a>
+            <a href="#/new" className="nav-new">
+              <Icon name="plus" /> New event
+            </a>
             {demo && <span className="demo-badge">Demo mode</span>}
           </nav>
           <h1>

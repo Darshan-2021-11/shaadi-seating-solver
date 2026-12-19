@@ -97,7 +97,15 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+}
+
+html {
   overflow-x: hidden;
+}
+
+/* clip, not hidden: hidden makes body a scroll container and breaks position: sticky inside it */
+body {
+  overflow-x: clip;
 }
 
 body {
@@ -198,6 +206,34 @@ a:hover {
 .app-nav a:hover {
   border-color: var(--yellow);
   color: var(--yellow);
+}
+
+.app-nav {
+  flex-wrap: wrap;
+}
+
+.app-nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+}
+
+.app-nav .nav-events {
+  border-color: var(--text);
+}
+
+.app-nav .nav-new {
+  border-color: var(--yellow);
+  background: var(--yellow);
+  color: var(--on-yellow);
+  box-shadow: 4px 4px 0 var(--blue);
+}
+
+.app-nav .nav-new:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--on-yellow);
 }
 
 .demo-badge {
@@ -381,6 +417,7 @@ button {
 
 input[type="text"],
 input[type="number"],
+input[type="date"],
 select {
   width: 100%;
   min-height: 44px;
@@ -399,12 +436,14 @@ select {
 
 input[type="text"]:hover,
 input[type="number"]:hover,
+input[type="date"]:hover,
 select:hover {
   border-color: var(--yellow);
 }
 
 input[type="text"]:focus,
 input[type="number"]:focus,
+input[type="date"]:focus,
 select:focus {
   border-color: var(--yellow);
   box-shadow: 0 0 0 3px rgba(255, 214, 10, 0.3);
@@ -777,7 +816,8 @@ button:disabled {
   }
 }
 
-/* T09: heater toggle tile button */
+/* T09: heater toggle tile button. The global `button:hover` turns text yellow, which made the table number
+   vanish on warm (yellow) tiles; the tile owns its colours in every state, so text always contrasts >= 4.5:1. */
 .table-tile-btn {
   all: unset;
   box-sizing: border-box;
@@ -789,7 +829,98 @@ button:disabled {
   border-radius: 10px;
 }
 
+.table-tile-btn,
+.table-tile-btn:hover:not(:disabled),
+.table-tile-btn:focus,
+.table-tile-btn:focus-visible,
+.table-tile-btn:active:not(:disabled) {
+  color: inherit;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+
 .table-tile-btn:focus-visible {
   outline: 2px solid var(--border-strong);
   outline-offset: 2px;
+}
+
+/* Tile state colours: text and background are set together in each state. */
+.table-tile.warmth-neutral,
+.table-tile.warmth-neutral .table-label {
+  color: var(--text);
+}
+
+.table-tile.tile-accessible {
+  border-style: dashed;
+  border-color: var(--access-edge);
+}
+
+.table-tile.warmth-warm.tile-accessible {
+  border-color: var(--on-yellow);
+}
+
+.table-tile:hover,
+.table-tile:focus-within {
+  border-color: var(--text);
+}
+
+.table-tile.warmth-warm:hover,
+.table-tile.warmth-warm:focus-within {
+  background: var(--warm-tint);
+  border-color: var(--on-yellow);
+  color: var(--on-yellow);
+}
+
+.table-tile.warmth-warm:hover .table-label,
+.table-tile.warmth-warm:focus-within .table-label {
+  color: var(--on-yellow);
+}
+
+.table-tile.warmth-draughty:hover,
+.table-tile.warmth-draughty:focus-within {
+  background: var(--cool-tint);
+  color: #ffffff;
+}
+
+.table-tile.warmth-draughty:hover .table-label,
+.table-tile.warmth-draughty:focus-within .table-label {
+  color: #ffffff;
+}
+
+.table-tile.warmth-neutral:hover,
+.table-tile.warmth-neutral:focus-within {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* F7 end date */
+input[type="date"] {
+  color-scheme: dark;
+  accent-color: var(--yellow);
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+}
+
+.field .optional {
+  margin-left: var(--space-2);
+  font-style: normal;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+  color: var(--muted);
+}
+
+.end-date-field {
+  flex: 0 1 260px;
+}
+
+.end-date-help {
+  flex: 1 1 220px;
+  margin: 0;
+  align-self: center;
+  font-size: var(--fs-sm);
 }

@@ -28,7 +28,7 @@ export default function HallPreview({ tables, onToggleWarmth }: Props) {
         const id = "id" in t ? t.id : null;
         const toggle = onToggleWarmth && id !== null && t.warmth !== "draughty";
         return (
-          <li key={t.label} className={`table-tile warmth-${t.warmth}`}>
+          <li key={t.label} className={`table-tile warmth-${t.warmth}${t.accessible ? " tile-accessible" : ""}`}>
             {toggle ? (
               <button
                 type="button"

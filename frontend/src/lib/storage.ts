@@ -22,6 +22,8 @@ export interface StoredEvent {
   eventId: string;
   name: string;
   createdAt: string;
+  /** F7: "YYYY-MM-DD" the event ends on, when the user set one. */
+  endDate?: string | null;
 }
 
 /** Events this browser created (per-browser only; there is no list-all API). Newest first. */
@@ -54,6 +56,11 @@ function writeEvents(list: StoredEvent[]): void {
 
 export function addStoredEvent(entry: StoredEvent): void {
   writeEvents([entry, ...listEvents().filter((e) => e.eventId !== entry.eventId)]);
+}
+
+/** F7: remember (or clear) an event's end date in the local index. */
+export function setStoredEndDate(eventId: string, endDate: string | null): void {
+  writeEvents(listEvents().map((e) => (e.eventId === eventId ? { ...e, endDate } : e)));
 }
 
 /** Removes the event from the index and drops its edit token. */

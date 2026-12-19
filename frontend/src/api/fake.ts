@@ -60,6 +60,31 @@ function nowIso(): string {
   return new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
 }
 
+const DAY_MS = 86_400_000;
+const IST_OFFSET_MS = 330 * 60_000;
+
+function todayUtc(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** F7: today or later (UTC) and at most 365 days ahead; otherwise 422 INVALID_EVENT. */
+function checkEndDate(endDate: unknown): string {
+  const ok = typeof endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(endDate) && !Number.isNaN(Date.parse(endDate));
+  if (!ok) throw new ApiError("INVALID_EVENT", "endDate must be YYYY-MM-DD", 422);
+  const d = endDate as string;
+  const days = (Date.parse(d) - Date.parse(todayUtc())) / DAY_MS;
+  if (days < 0) throw new ApiError("INVALID_EVENT", "endDate must be today or later", 422);
+  if (days > 365) throw new ApiError("INVALID_EVENT", "endDate must be at most 365 days ahead", 422);
+  return d;
+}
+
+/** F7: end of endDate (23:59:59 IST) + 7 days; without endDate, 30 days after creation. Epoch seconds. */
+function expiryFor(createdAt: string, endDate: string | null): number {
+  if (endDate === null) return Math.floor((Date.parse(createdAt) + 30 * DAY_MS) / 1000);
+  const endOfDayIst = Date.parse(`${endDate}T23:59:59Z`) - IST_OFFSET_MS;
+  return Math.floor((endOfDayIst + 7 * DAY_MS) / 1000);
+}
+
 function clone<T>(v: T): T {
   return JSON.parse(JSON.stringify(v)) as T;
 }
@@ -339,11 +364,15 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         if (totalSeats > 400) {
           throw new ApiError("INVALID_EVENT", `total seats must be at most 400 (got ${totalSeats})`, 422);
         }
+        const endDate = req.endDate === undefined || req.endDate === "" ? null : checkEndDate(req.endDate);
         const eventId = randomId(19);
+        const createdAt = nowIso();
         const event: EventView = {
           eventId,
           name,
-          createdAt: nowIso(),
+          createdAt,
+          endDate,
+          expiresAt: expiryFor(createdAt, endDate),
           tables: req.tables.map((t, i) => ({ id: "t" + String(i + 1).padStart(2, "0"), ...t })),
           guests: [],
           guestSummary: null,
@@ -529,6 +558,16 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         if (!table) throw new ApiError("NOT_FOUND", "Table not found", 404);
         if (table.warmth === "draughty") throw new ApiError("INVALID_EVENT", "Draughty tables have no heater", 422);
         table.warmth = warmth;
+        return event;
+      });
+    },
+
+    setEndDate(eventId: string, token: string, endDate: string): Promise<EventView> {
+      void token;
+      return run("PATCH", `/events/${enc(eventId)}`, 200, () => {
+        const { event } = load(eventId);
+        event.endDate = checkEndDate(endDate);
+        event.expiresAt = expiryFor(event.createdAt, event.endDate);
         return event;
       });
     },
