@@ -64,18 +64,17 @@ def test_unknown_event_404(repo):
 def test_bad_warmth_422(repo):
     eid, token = create(repo)
     tid = repo.get_event_meta(eid)["tables"][0]["id"]
-    status, body = post(repo, eid, tid, token, {"warmth": "draughty"})
+    status, body = post(repo, eid, tid, token, {"warmth": "tropical"})
     assert status == 422 and body["error"]["code"] == "INVALID_EVENT"
 
 
-def test_draughty_422(repo):
+def test_draughty_allowed_and_back(repo):
     eid, token = create(repo)
-    meta = repo.items[("EVENT#" + eid, "META")]
-    meta["tables"][0]["warmth"] = "draughty"
-    tid = meta["tables"][0]["id"]
+    tid = repo.get_event_meta(eid)["tables"][0]["id"]
+    status, body = post(repo, eid, tid, token, {"warmth": "draughty"})
+    assert status == 200 and body["event"]["tables"][0]["warmth"] == "draughty"
     status, body = post(repo, eid, tid, token, {"warmth": "warm"})
-    assert status == 422 and body["error"]["code"] == "INVALID_EVENT"
-    assert "Draughty tables have no heater" in body["error"]["message"]
+    assert status == 200 and body["event"]["tables"][0]["warmth"] == "warm"
 
 
 def test_no_token_401(repo):

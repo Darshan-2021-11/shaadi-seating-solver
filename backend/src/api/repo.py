@@ -126,6 +126,35 @@ class Repo:
             ExpressionAttributeValues={":n": guest_count},
         )
 
+    # AP15 (R2 F8): replace the hall under a conditional write on META
+    def update_tables(
+        self,
+        event_id: str,
+        tables: list[dict],
+        last_table_num: int,
+        expected_tables: list[dict],
+        expected_guest_count: int,
+        expected_constraint_count: int,
+    ) -> None:
+        """SET tables and lastTableNum on META only if tables, guestCount and constraintCount
+        still equal what the caller read. Raises ConditionalCheckFailed on a concurrent change."""
+        _conditional(
+            self.table.update_item,
+            Key={"PK": event_pk(event_id), "SK": "META"},
+            UpdateExpression="SET tables = :t, lastTableNum = :n",
+            ConditionExpression=(
+                "attribute_exists(PK) AND tables = :old AND guestCount = :gc "
+                "AND constraintCount = :cc"
+            ),
+            ExpressionAttributeValues={
+                ":t": tables,
+                ":n": last_table_num,
+                ":old": expected_tables,
+                ":gc": expected_guest_count,
+                ":cc": expected_constraint_count,
+            },
+        )
+
     # AP4
     def put_constraint(self, event_id: str, item: dict) -> None:
         _conditional(
