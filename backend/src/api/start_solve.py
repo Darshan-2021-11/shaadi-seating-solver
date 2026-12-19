@@ -20,6 +20,7 @@ from api.http import (
     require_token,
 )
 from api.log import log_event
+from api.manual_plan import save_manual
 from api.repo import event_pk
 from api.views import region, solve_view
 from seating.validate import validate_problem
@@ -37,7 +38,12 @@ def handler(event, context):
     if meta is None:
         raise ApiError(404, "NOT_FOUND", "Event not found")
     require_token(event, meta)
-    keep = parse_json_body(event).get("keepSeatsFrom")
+    body = parse_json_body(event)
+    if "manualAssignment" in body:  # R2 F6: synchronous manual save, no workflow
+        problem = repo.load_problem(event_id)
+        solve = save_manual(repo, event_id, meta, problem, body["manualAssignment"])
+        return json_response(201, {"solve": solve})
+    keep = body.get("keepSeatsFrom")
     if keep is not None and (not isinstance(keep, str) or not keep):
         raise ApiError(400, "BAD_REQUEST", "Field keepSeatsFrom must be a run id string")
 

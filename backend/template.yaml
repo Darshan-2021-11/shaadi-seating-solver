@@ -12,6 +12,16 @@ Parameters:
     Type: String
     Default: apac.amazon.nova-lite-v1:0
     Description: Bedrock inference profile id used by POST /events/{eventId}/constraints/parse (T17a; IAM below is scoped to this nova-lite profile and its APAC models)
+  AiRulesEnabled:
+    Type: String
+    Default: "false"
+    AllowedValues:
+      - "true"
+      - "false"
+    Description: Turn on plain-English rules (Bedrock parse function and route). Off by default; with false no Bedrock resource or IAM exists
+
+Conditions:
+  AiRulesOn: !Equals [!Ref AiRulesEnabled, "true"]
 
 Globals:
   Function:
@@ -104,6 +114,9 @@ Resources:
     Properties:
       FunctionName: !Sub "${AWS::StackName}-get-event"
       Handler: api.get_event.handler
+      Environment:
+        Variables:
+          AI_RULES_ENABLED: !Ref AiRulesEnabled
       Policies:
         - Statement:
             - Effect: Allow
@@ -515,6 +528,7 @@ Resources:
 
   ParseConstraintsFunction:
     Type: AWS::Serverless::Function
+    Condition: AiRulesOn
     Properties:
       FunctionName: !Sub "${AWS::StackName}-parse-constraints"
       Handler: api.parse_constraints.handler
@@ -550,10 +564,39 @@ Resources:
 
   ParseConstraintsFunctionLogGroup:
     Type: AWS::Logs::LogGroup
+    Condition: AiRulesOn
     DeletionPolicy: Delete
     UpdateReplacePolicy: Delete
     Properties:
       LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-parse-constraints"
+      RetentionInDays: 7
+
+  EvaluatePlanFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-evaluate-plan"
+      Handler: api.evaluate_plan.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+              Resource: !GetAtt DataTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}/evaluate
+            Method: POST
+
+  EvaluatePlanFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-evaluate-plan"
       RetentionInDays: 7
 
 Outputs:
