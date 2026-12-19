@@ -1,33 +1,47 @@
 import type { CSSProperties } from "react";
 import type { EventView, GuestView, SolveView, TableView } from "../api/types";
 import { buildTableCards, constraintMarks, groupColorMap, NO_GROUP_COLOR, type Mark } from "../lib/chart";
+import Icon from "./icons";
 import "./SeatingChart.css";
 
 const MARK_STYLE: Record<Mark, { border: string; title: string }> = {
-  apart: { border: "2px solid #C0392B", title: "Kept apart" },
-  together: { border: "2px solid #2E8B57", title: "Kept together" },
+  apart: { border: "2px solid #ff8a8a", title: "Kept apart" },
+  together: { border: "2px solid #60efc2", title: "Kept together" },
 };
 
 function TableIcons({ table }: { table: TableView }) {
   return (
     <span className="sc-table-icons">
-      {table.warmth === "warm" && <span role="img" aria-label="warm" title="Warm">🔥</span>}
-      {table.warmth === "draughty" && <span role="img" aria-label="draughty" title="Draughty">🌬️</span>}
-      {table.accessible && <span role="img" aria-label="wheelchair space" title="Wheelchair space">♿</span>}
+      {table.warmth === "warm" && (
+        <span className="sc-mk sc-mk-warm" title="Warm">
+          <Icon name="flame" label="warm" />
+        </span>
+      )}
+      {table.warmth === "draughty" && (
+        <span className="sc-mk sc-mk-draughty" title="Draughty">
+          <Icon name="wind" label="draughty" />
+        </span>
+      )}
+      {table.accessible && (
+        <span className="sc-mk sc-mk-access" title="Wheelchair space">
+          <Icon name="wheelchair" label="wheelchair space" />
+        </span>
+      )}
     </span>
   );
 }
 
 function GuestChip({ guest, color, marks }: { guest: GuestView; color: string; marks: Mark[] }) {
   const first = marks[0];
-  const style: CSSProperties = { background: color };
+  const style: CSSProperties = { "--c": color } as CSSProperties;
   if (first) style.border = MARK_STYLE[first].border;
   const title = marks.length > 0 ? marks.map((m) => MARK_STYLE[m].title).join(" · ") : undefined;
   return (
     <li className="sc-chip" style={style} title={title}>
+      <i className="sc-dot" aria-hidden="true" />
       <span>{guest.name}</span>
-      {guest.tags.includes("elder") && <span role="img" aria-label="elder">👵</span>}
-      {guest.tags.includes("wheelchair") && <span role="img" aria-label="wheelchair user">♿</span>}
+      {guest.tags.includes("elder") && <Icon name="elder" label="elder" />}
+      {guest.tags.includes("wheelchair") && <Icon name="wheelchair" label="wheelchair user" />}
     </li>
   );
 }
@@ -48,10 +62,10 @@ export default function SeatingChart({ event, solve }: { event: EventView; solve
             {group}
           </li>
         ))}
-        <li><span aria-hidden="true">🔥</span> warm</li>
-        <li><span aria-hidden="true">🌬️</span> draughty</li>
-        <li><span aria-hidden="true">♿</span> wheelchair space</li>
-        <li><span aria-hidden="true">👵</span> elder</li>
+        <li className="sc-legend-sep"><Icon name="flame" /> warm</li>
+        <li><Icon name="wind" /> draughty</li>
+        <li><Icon name="wheelchair" /> wheelchair space</li>
+        <li><Icon name="elder" /> elder</li>
       </ul>
       <div className="sc-grid">
         {cards.map(({ table, guests, seated, violationMessages }) => (

@@ -6,7 +6,7 @@
   padding: var(--space-4);
   border: 1px dashed var(--border-strong);
   border-radius: var(--radius-md);
-  background: rgba(10, 10, 36, 0.6);
+  background: rgba(10, 10, 10, 0.6);
 }
 
 .gi-upload {
@@ -53,7 +53,7 @@
 
 .gi-chip:first-child {
   border-color: var(--accent-soft);
-  background: rgba(45, 33, 201, 0.35);
+  background: rgba(42, 82, 255, 0.35);
 }
 
 .gi-table-wrap {
@@ -94,7 +94,7 @@
 }
 
 .gi-list tbody tr:hover {
-  background: rgba(157, 148, 255, 0.06);
+  background: rgba(255, 214, 10, 0.06);
 }
 
 .gi-list tbody tr:last-child td {

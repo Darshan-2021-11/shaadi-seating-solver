@@ -1,9 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { setDemoMode } from "../lib/demoMode";
 import { sampleEvent, sampleSolve } from "../test/sampleSolve";
 import Scoreboard from "./Scoreboard";
 
 describe("Scoreboard", () => {
+  beforeEach(() => setDemoMode(true));
+  afterEach(cleanup);
+
   it("renders the tiles for a finished solve", () => {
     render(<Scoreboard event={sampleEvent} solve={sampleSolve} />);
     const board = screen.getByTestId("scoreboard");
@@ -11,10 +15,20 @@ describe("Scoreboard", () => {
     expect(within(screen.getByTestId("tile-elders")).getByText("1/2")).toBeInTheDocument();
     expect(within(screen.getByTestId("tile-group")).getByText("88%")).toBeInTheDocument();
     expect(within(screen.getByTestId("tile-rules")).getByText("2/2")).toBeInTheDocument();
-    const best = within(board).getByText(/★ best/);
+    const best = within(board).getByText(/\(best\)/);
     expect(best).toHaveTextContent("seed 3: 42");
     expect(within(board).getByText(/seed 2: 35/)).toHaveTextContent("· 1 broken");
     expect(within(board).getByText("Best of 4 parallel runs on AWS Step Functions + Lambda")).toBeInTheDocument();
+  });
+
+  it("hides the AWS caption and uses plain labels when demo mode is off", () => {
+    setDemoMode(false);
+    render(<Scoreboard event={sampleEvent} solve={sampleSolve} />);
+    const board = screen.getByTestId("scoreboard");
+    expect(within(board).queryByText("Best of 4 parallel runs on AWS Step Functions + Lambda")).toBeNull();
+    expect(within(board).getByText("4 attempts, best kept")).toBeInTheDocument();
+    expect(within(board).getByText(/attempt 3: 42/)).toBeInTheDocument();
+    expect(within(board).queryByText(/seed/)).toBeNull();
   });
 
   it("renders nothing while the solve is running", () => {

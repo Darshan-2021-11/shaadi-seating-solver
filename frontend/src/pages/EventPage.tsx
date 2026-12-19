@@ -10,6 +10,7 @@ import SeatingChart from "../components/SeatingChart";
 import SolvePanel from "../components/SolvePanel";
 import { hasDeleteEvent } from "../api/client";
 import "../components/MyEvents.css";
+import Icon from "../components/icons";
 import { navigate } from "../lib/router";
 import { getToken, removeStoredEvent } from "../lib/storage";
 
@@ -36,7 +37,7 @@ function NoKey() {
     <section className="card" role="alert">
       <p>This browser does not hold the edit key for this event. Create a new event.</p>
       <p>
-        <a href="#/">Create a new event</a>
+        <a href="#/new">Create a new event</a>
       </p>
     </section>
   );
@@ -118,7 +119,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
       <section className="card" role="alert">
         <p>Event not found</p>
         <p>
-          <a href="#/">Create a new event</a>
+          <a href="#/new">Create a new event</a>
         </p>
       </section>
     );
@@ -171,7 +172,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
       )}
       <div className="ep-delete-row">
         <button type="button" className="ep-delete" disabled={deleting} onClick={() => void onDeleteEvent()}>
-          Delete event
+          <Icon name="trash" /> Delete event
         </button>
       </div>
     </div>

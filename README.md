@@ -5,7 +5,7 @@ Seat every wedding guest in seconds: elders near the heaters, wheelchair users a
 - Demo video: TODO(H07)
 - Live app: https://main.d173emqz87pvbh.amplifyapp.com
 
-UI inspired by user-supplied reference screenshots (designer unknown). No assets copied.
+UI follows our own "Bold contrast" direction D (Archivo, black, yellow and blue); no third-party assets copied.
 
 ## What it does
 

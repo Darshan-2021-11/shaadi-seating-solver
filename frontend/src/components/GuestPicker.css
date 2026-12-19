@@ -25,7 +25,7 @@
   pointer-events: none;
 }
 
-.gp-input {
+.gp-box .gp-input {
   width: 100%;
   box-sizing: border-box;
   padding-left: calc(var(--space-3) + 24px);
@@ -96,4 +96,11 @@
   .gp-option {
     transition: none;
   }
+}
+
+/* Direction D: the active option is yellow, so its text goes dark. */
+.gp-option.is-active,
+.gp-option.is-active .gp-name,
+.gp-option.is-active .gp-household {
+  color: var(--on-yellow);
 }

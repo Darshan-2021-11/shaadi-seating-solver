@@ -1,8 +1,8 @@
 import type { EventView, GuestView, SolveResult, TableView } from "../api/types";
 
-/** Chip backgrounds; chip text is #1F1A17. */
-export const GROUP_COLORS = ["#F4C7A1", "#B8D8BA", "#C9C3E6", "#F7E3A3", "#A9D6E5", "#F2B5C4", "#D9D9D9", "#CFE3B3"];
-export const NO_GROUP_COLOR = "#EEEEEE";
+/** Group dot colours: CSS variables from styles.css (palette.md); chips are dark with a coloured dot. */
+export const GROUP_COLORS = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--group-${n})`);
+export const NO_GROUP_COLOR = "var(--group-none)";
 
 /** Groups ordered by first appearance in `guests`; colours cycle through GROUP_COLORS. */
 export function groupColorMap(guests: GuestView[]): Record<string, string> {

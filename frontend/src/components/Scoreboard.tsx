@@ -1,7 +1,9 @@
 import type { EventView, SolveView } from "../api/types";
+import { useDemoMode } from "../lib/demoMode";
 import "./Scoreboard.css";
 
 export default function Scoreboard({ solve }: { event: EventView; solve: SolveView | null }) {
+  const demo = useDemoMode();
   if (solve?.status !== "DONE" || !solve.result) return null;
   const { hardViolations, metrics: m, candidates, bestSeed } = solve.result;
 
@@ -28,17 +30,17 @@ export default function Scoreboard({ solve }: { event: EventView; solve: SolveVi
           </span>
         </div>
         <div className="sb-tile sb-runs" data-testid="tile-runs">
-          <span className="sb-label">Solver runs</span>
+          <span className="sb-label">{demo ? "Solver runs" : "4 attempts, best kept"}</span>
           <ul>
             {candidates.map((c) => (
               <li key={c.seed} className={c.seed === bestSeed ? "sb-best" : undefined}>
-                {`seed ${c.seed}: ${c.score}`}
+                {`${demo ? "seed" : "attempt"} ${c.seed}: ${c.score}`}
                 {c.hardViolations > 0 && ` · ${c.hardViolations} broken`}
-                {c.seed === bestSeed && " ★ best"}
+                {c.seed === bestSeed && " (best)"}
               </li>
             ))}
           </ul>
-          <span className="sb-caption">Best of 4 parallel runs on AWS Step Functions + Lambda</span>
+          {demo && <span className="sb-caption">Best of 4 parallel runs on AWS Step Functions + Lambda</span>}
         </div>
       </div>
     </section>

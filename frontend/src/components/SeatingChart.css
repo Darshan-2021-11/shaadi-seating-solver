@@ -20,7 +20,7 @@
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.25);
+  border: 0;
 }
 
 .sc-grid {
@@ -30,8 +30,8 @@
 }
 
 .sc-table {
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
   padding: var(--space-3);
   background: var(--surface-2);
   min-width: 0;
@@ -70,15 +70,41 @@
 
 .sc-table-icons {
   display: inline-flex;
-  gap: 0.2rem;
-  font-size: 15px;
+  gap: 0.35rem;
+}
+
+.sc-mk {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+}
+
+.sc-mk-warm {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.sc-mk-draughty {
+  background: var(--blue);
+  color: #fff;
+}
+
+.sc-mk-access {
+  background: var(--chip-bg);
+  color: #fff;
+}
+
+.sc-legend-sep {
+  margin-left: var(--space-2);
 }
 
 .sc-table-count {
   margin-left: auto;
   padding: 0 0.6rem;
   border-radius: var(--radius-pill);
-  background: rgba(157, 148, 255, 0.14);
+  background: var(--chip-bg);
   font-family: var(--font-display);
   font-size: var(--fs-xs);
   font-weight: 600;
@@ -96,15 +122,16 @@
   gap: 0.3rem;
 }
 
-/* Chip backgrounds are light pastels (lib/chart.ts), so chip text stays dark. */
+/* Chip style (b): dark chip, 10px group-colour dot, white text. */
 .sc-chip {
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
-  padding: 2px 9px;
+  gap: 0.4rem;
+  padding: 3px 10px 3px 8px;
   border: 2px solid transparent;
   border-radius: var(--radius-pill);
-  color: #1f1a17;
+  background: var(--chip-bg);
+  color: var(--chip-text);
   font-size: 13.5px;
   font-weight: 500;
   line-height: 1.4;
@@ -135,4 +162,17 @@
     opacity: 1;
     transform: none;
   }
+}
+
+.sc-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c);
+}
+
+.sc-chip .ic {
+  width: 14px;
+  height: 14px;
 }

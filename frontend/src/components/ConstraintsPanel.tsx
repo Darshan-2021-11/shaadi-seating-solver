@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { api, ApiError } from "../api";
 import { hasDeleteConstraint } from "../api/client";
+import Icon from "./icons";
 import type { ConstraintKind, EventView } from "../api/types";
 import GuestPicker from "./GuestPicker";
 import "./ConstraintsPanel.css";
@@ -123,7 +124,8 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
             return (
               <li key={c.id} className={c.kind === "APART" ? "cp-apart" : "cp-together"}>
                 <span className="cp-rule-text">
-                  {c.kind === "APART" ? `🚫 Keep apart: ${nx} ↔ ${ny}` : `🤝 Keep together: ${nx} ↔ ${ny}`}
+                  <Icon name={c.kind === "APART" ? "apart" : "link"} />{" "}
+                  {c.kind === "APART" ? `Keep apart: ${nx} ↔ ${ny}` : `Keep together: ${nx} ↔ ${ny}`}
                 </span>
                 <button
                   type="button"
