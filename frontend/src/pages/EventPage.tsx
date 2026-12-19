@@ -13,7 +13,7 @@ import Shell, { type NavItem } from "../components/Shell";
 import { formatEpoch } from "../lib/dates";
 import { reportRemoved } from "../lib/notice";
 import { navigate, type Section } from "../lib/router";
-import { getToken, removeStoredEvent, setStoredEndDate } from "../lib/storage";
+import { getStaleRun, getToken, removeStoredEvent, setStaleRun, setStoredEndDate } from "../lib/storage";
 import { useReseat, type ReseatOutcome } from "../lib/useReseat";
 
 type LoadState =
@@ -79,7 +79,8 @@ export default function EventPage({
   const [solve, setSolve] = useState<SolveView | null>(null);
   const [reseat, setReseat] = useState<ReseatOutcome | null>(null);
   // Re-seat needed: the run id of the plan that was current when the guest list or rules last changed.
-  const [staleFor, setStaleFor] = useState<{ runId: string | null } | null>(null);
+  // Persisted per event so it survives a reload; cleared when a different plan becomes current.
+  const [staleRun, setStaleRunState] = useState<string | null>(() => getStaleRun(eventId));
   const [dismissed, setDismissed] = useState(false);
   const banner = useReseat(
     event ?? EMPTY_EVENT,
@@ -120,10 +121,19 @@ export default function EventPage({
   }, [gone, eventId]);
 
   const solveRunId = solve?.runId ?? null;
+  const solveDone = solve?.status === "DONE";
   const markChanged = useCallback(() => {
-    setStaleFor({ runId: solveRunId });
+    if (!solveDone || solveRunId === null) return; // no plan yet: nothing is out of date
+    setStaleRunState(solveRunId);
+    setStaleRun(eventId, solveRunId);
     setDismissed(false);
-  }, [solveRunId]);
+  }, [solveDone, solveRunId, eventId]);
+
+  useEffect(() => {
+    if (staleRun !== null && solveDone && solveRunId !== null && solveRunId !== staleRun) {
+      setStaleRun(eventId, null); // the state value is ignored from now on: it no longer matches the current plan
+    }
+  }, [staleRun, solveDone, solveRunId, eventId]);
 
   const reload = useCallback(() => {
     api.getEvent(eventId).then(
@@ -210,7 +220,7 @@ export default function EventPage({
   }
 
   const tablesUsed = tablesUsedText(event, solve);
-  const outOfDate = staleFor !== null && solve?.status === "DONE" && solve.runId === staleFor.runId;
+  const outOfDate = staleRun !== null && solve?.status === "DONE" && solve.runId === staleRun;
   const showBanner = !dismissed && (outOfDate || banner.reseating !== null || banner.error !== null);
 
   const section = routeSection ?? defaultSection(event);
@@ -244,12 +254,25 @@ export default function EventPage({
         )}
         {showBanner && (
           <ReseatBanner
+            variant="toast"
             reseating={banner.reseating}
             error={banner.error}
             canAct={outOfDate}
             onKeepSeats={() => void banner.keepSeats()}
             onFullSolve={() => void banner.fullSolve()}
             onDismiss={() => setDismissed(true)}
+          />
+        )}
+        {section === "plan" && outOfDate && (
+          <ReseatBanner
+            variant="inline"
+            showActions={!showBanner}
+            reseating={banner.reseating}
+            error={null}
+            canAct={outOfDate}
+            onKeepSeats={() => void banner.keepSeats()}
+            onFullSolve={() => void banner.fullSolve()}
+            onDismiss={() => undefined}
           />
         )}
         {section === "hall" && <HallSection event={event} onSaved={onDataChanged} />}

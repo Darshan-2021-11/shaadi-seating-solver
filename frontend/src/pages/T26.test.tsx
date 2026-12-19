@@ -107,7 +107,7 @@ describe("F6 edit seating", () => {
     expect(within(card("T1")).getByText("3/2")).toHaveClass("sc-table-count-over");
     await waitFor(() => expect(card("T1")).toHaveClass("sc-table-violation"));
     expect(screen.getByTestId("tile-broken")).toHaveTextContent("1");
-    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Manual edit");
+    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Your edited seating");
   });
 
   it("does not move pinned guests and shows a lock", async () => {
@@ -149,8 +149,8 @@ describe("F6 edit seating", () => {
       expect(m.startSolve).toHaveBeenCalledWith("evT26", { manualAssignment: { g001: "t01", g002: "t01", g003: "t03", g004: "t03" } }),
     );
     await waitFor(() => expect(screen.queryByRole("button", { name: "Save plan" })).toBeNull());
-    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Manual edit");
-    expect(screen.getByTestId("solve-panel")).toHaveTextContent("Manual edit");
+    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Your edited seating");
+    expect(screen.getByTestId("solve-panel")).toHaveTextContent("Your edited seating");
     expect(screen.queryByText(/attempt 1/)).toBeNull();
     expect(within(card("T3")).getByText("Neel Verma")).toBeInTheDocument();
   });

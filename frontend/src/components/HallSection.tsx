@@ -39,7 +39,13 @@ export default function HallSection({ event, onSaved }: { event: EventView; onSa
       setDraft(fromTables(next.tables));
       onSaved(next);
     } catch (err) {
-      setError(err instanceof ApiError || err instanceof Error ? err.message : "Could not save the hall");
+      const network = err instanceof ApiError && err.status === 0;
+      const why = network
+        ? "Couldn't reach the server"
+        : err instanceof Error && err.message
+          ? err.message
+          : "Something went wrong";
+      setError(`Couldn't save the hall: ${why}`);
     } finally {
       setSaving(false);
     }
@@ -57,7 +63,10 @@ export default function HallSection({ event, onSaved }: { event: EventView; onSa
       ))}
       {error && (
         <p className="form-error" role="alert" data-testid="hall-error">
-          {error}
+          {error}{" "}
+          <button type="button" disabled={!canSave} onClick={() => void save()}>
+            Retry
+          </button>
         </p>
       )}
       <div className="actions">

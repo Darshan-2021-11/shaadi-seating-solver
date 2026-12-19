@@ -26,9 +26,9 @@ describe("Scoreboard", () => {
     render(<Scoreboard event={sampleEvent} solve={sampleSolve} />);
     const board = screen.getByTestId("scoreboard");
     expect(within(board).queryByText("Best of 4 parallel runs on AWS Step Functions + Lambda")).toBeNull();
-    expect(within(board).getByText("4 attempts, best kept")).toBeInTheDocument();
-    expect(within(board).getByText(/attempt 3: 42/)).toBeInTheDocument();
-    expect(within(board).queryByText(/seed/)).toBeNull();
+    expect(board.textContent ?? "").not.toMatch(/attempt|run|seed|best of/i);
+    expect(within(board).getByText("Rules broken")).toBeInTheDocument();
+    expect(within(board).getByText("Your rules kept")).toBeInTheDocument();
   });
 
   it("renders nothing while the solve is running", () => {

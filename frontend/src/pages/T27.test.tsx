@@ -141,7 +141,7 @@ describe("F9 hall editor", () => {
     m.getEvent.mockResolvedValue(saved);
     fireEvent.click(screen.getByRole("button", { name: "More seats at T2" }));
     fireEvent.click(screen.getByRole("button", { name: "Save hall" }));
-    expect(await screen.findByTestId("reseat-banner")).toHaveTextContent("hall changed");
+    expect(await screen.findByTestId("reseat-banner")).toHaveTextContent("hall, guests or rules changed");
     expect(screen.getByTestId("nav-plan")).toHaveTextContent("Out of date");
   });
 });

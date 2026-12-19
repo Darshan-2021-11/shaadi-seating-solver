@@ -69,11 +69,11 @@ describe("re-seat needed banner", () => {
 
     await addLateGuest(view);
     const banner = screen.getByTestId("reseat-banner");
-    expect(banner).toHaveTextContent("Guest list, rules or hall changed since this plan. Re-seat to update.");
+    expect(banner).toHaveTextContent("Your hall, guests or rules changed after this seating was made. Recalculate to update it.");
     expect(screen.getByTestId("out-of-date")).toHaveTextContent("Out of date");
 
     m.startSolve.mockResolvedValue(plan2);
-    fireEvent.click(within(banner).getByRole("button", { name: "Re-seat with fewest moves" }));
+    fireEvent.click(within(banner).getByRole("button", { name: "Recalculate (keep most seats)" }));
     await waitFor(() => expect(screen.queryByTestId("reseat-banner")).toBeNull());
     expect(m.startSolve).toHaveBeenCalledWith("evT22", { keepSeatsFrom: "r1" });
     expect(screen.queryByTestId("out-of-date")).toBeNull();
@@ -83,7 +83,7 @@ describe("re-seat needed banner", () => {
     const view = await openEvent();
     await addLateGuest(view);
     m.startSolve.mockResolvedValue(plan2);
-    fireEvent.click(within(screen.getByTestId("reseat-banner")).getByRole("button", { name: "Full re-solve" }));
+    fireEvent.click(within(screen.getByTestId("reseat-banner")).getByRole("button", { name: "Start fresh" }));
     await waitFor(() => expect(screen.queryByTestId("reseat-banner")).toBeNull());
     expect(m.startSolve).toHaveBeenCalledWith("evT22", undefined);
   });

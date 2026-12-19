@@ -12,7 +12,7 @@ export default function Scoreboard({ solve, editing = false }: { event: EventVie
       <h2 id="scoreboard-heading">Scoreboard</h2>
       <div className="sb-tiles">
         <div className={hardViolations === 0 ? "sb-tile sb-ok" : "sb-tile sb-bad"} data-testid="tile-broken">
-          <span className="sb-label">Broken hard rules</span>
+          <span className="sb-label">Rules broken</span>
           <span className="sb-value">{hardViolations}</span>
         </div>
         <div className="sb-tile" data-testid="tile-elders">
@@ -31,30 +31,30 @@ export default function Scoreboard({ solve, editing = false }: { event: EventVie
         </div>
         {m.pinsKept !== undefined && (
           <div className="sb-tile" data-testid="tile-pins">
-            <span className="sb-label">Pinned guests kept at their table</span>
+            <span className="sb-label">Pinned guests in place</span>
             <span className="sb-value">{m.pinsKept}</span>
           </div>
         )}
         {candidates.length === 0 || editing ? (
           <div className="sb-tile sb-runs" data-testid="tile-runs">
-            <span className="sb-label">Manual edit</span>
+            <span className="sb-label">{demo ? "Manual edit" : "Your edited seating"}</span>
             <span className="sb-edit-note">{editing ? "Unsaved changes" : "Saved by hand, not from the solver"}</span>
           </div>
-        ) : (
-        <div className="sb-tile sb-runs" data-testid="tile-runs">
-          <span className="sb-label">{demo ? "Solver runs" : "4 attempts, best kept"}</span>
-          <ul>
-            {candidates.map((c) => (
-              <li key={c.seed} className={c.seed === bestSeed ? "sb-best" : undefined}>
-                {`${demo ? "seed" : "attempt"} ${c.seed}: ${c.score}`}
-                {c.hardViolations > 0 && ` · ${c.hardViolations} broken`}
-                {c.seed === bestSeed && " (best)"}
-              </li>
-            ))}
-          </ul>
-          {demo && <span className="sb-caption">Best of 4 parallel runs on AWS Step Functions + Lambda</span>}
-        </div>
-        )}
+        ) : demo ? (
+          <div className="sb-tile sb-runs" data-testid="tile-runs">
+            <span className="sb-label">Solver runs</span>
+            <ul>
+              {candidates.map((c) => (
+                <li key={c.seed} className={c.seed === bestSeed ? "sb-best" : undefined}>
+                  {`seed ${c.seed}: ${c.score}`}
+                  {c.hardViolations > 0 && ` · ${c.hardViolations} broken`}
+                  {c.seed === bestSeed && " (best)"}
+                </li>
+              ))}
+            </ul>
+            <span className="sb-caption">Best of 4 parallel runs on AWS Step Functions + Lambda</span>
+          </div>
+        ) : null}
       </div>
     </section>
   );

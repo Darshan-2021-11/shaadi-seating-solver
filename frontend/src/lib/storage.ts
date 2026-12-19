@@ -94,3 +94,23 @@ export function removeStoredEvent(eventId: string): void {
   }
   changed();
 }
+
+const staleKey = (eventId: string) => `shaadi.stale.${eventId}`;
+
+/** The run id of the plan that was current when the hall, guests or rules last changed (null when none is flagged). */
+export function getStaleRun(eventId: string): string | null {
+  try {
+    return window.localStorage.getItem(staleKey(eventId));
+  } catch {
+    return null;
+  }
+}
+
+export function setStaleRun(eventId: string, runId: string | null): void {
+  try {
+    if (runId === null) window.localStorage.removeItem(staleKey(eventId));
+    else window.localStorage.setItem(staleKey(eventId), runId);
+  } catch {
+    // Storage unavailable: the flag only lasts for this page load.
+  }
+}
