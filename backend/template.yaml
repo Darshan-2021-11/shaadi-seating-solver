@@ -87,6 +87,7 @@ Resources:
         AllowMethods:
           - GET
           - POST
+          - PUT
           - DELETE
           - PATCH
           - OPTIONS
@@ -705,6 +706,35 @@ Resources:
     UpdateReplacePolicy: Delete
     Properties:
       LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-evaluate-plan"
+      RetentionInDays: 7
+
+  UpdateTablesFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-update-tables"
+      Handler: api.update_tables.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:Query
+                - dynamodb:UpdateItem
+              Resource: !GetAtt DataTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}/tables
+            Method: PUT
+
+  UpdateTablesFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-update-tables"
       RetentionInDays: 7
 
 Outputs:

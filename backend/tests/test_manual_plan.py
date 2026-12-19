@@ -27,6 +27,13 @@ def ev(repo, sfn):
     return eid, token
 
 
+def invert(a):
+    out = {}
+    for g, t in a.items():
+        out.setdefault(t, []).append(g)
+    return {t: sorted(g) for t, g in out.items()}
+
+
 def call(mod, eid, token, body, path):
     headers = {"x-edit-token": token} if token else {}
     r = mod.handler(
@@ -109,7 +116,8 @@ def test_manual_save(repo, sfn, ev):
     assert status == 201
     solve = body["solve"]
     assert solve["status"] == "DONE" and solve["executionArn"] is None
-    assert solve["result"]["assignment"] == a
+    got = solve["result"]["assignment"]
+    assert {t: g for t, g in got.items() if g} == invert(a)
     assert sfn.calls == []
     item = repo.get_solve(eid, solve["runId"])
     assert item["source"] == "manual" and item["seed"] is None

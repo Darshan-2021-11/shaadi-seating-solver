@@ -19,7 +19,21 @@ def constraint_view(item) -> dict:
     }
 
 
+def tables_assignment(assignment) -> dict:
+    """Canonical solver shape table id -> [guest ids]. Also accepts the old manual-plan shape
+    (guest id -> table id), detected by string values."""
+    if assignment and any(isinstance(v, str) for v in assignment.values()):
+        out: dict[str, list[str]] = {}
+        for gid, tid in assignment.items():
+            out.setdefault(tid, []).append(gid)
+        return {t: sorted(g) for t, g in out.items()}
+    return assignment
+
+
 def solve_view(item: dict, region: str) -> dict:
+    result = item.get("result")
+    if result and result.get("assignment"):
+        result = {**result, "assignment": tables_assignment(result["assignment"])}
     arn = item.get("executionArn")
     # Express execution ARNs contain ":express:"; the console uses another details route.
     route = "express-executions" if arn and ":express:" in arn else "v2/executions"
@@ -37,7 +51,7 @@ def solve_view(item: dict, region: str) -> dict:
             "finishedAt": item.get("finishedAt"),
             "executionArn": arn,
             "consoleUrl": console,
-            "result": item.get("result"),
+            "result": result,
             "error": item.get("error"),
         }
     )

@@ -5,6 +5,8 @@ its runId, so it reads its own run. Only when runId is missing (old executions) 
 to the event's newest RUNNING SOLVE item.
 """
 
+from api.views import tables_assignment
+
 
 def previous_plan(repo, event_id: str, run_id: str | None = None) -> tuple[str | None, dict | None]:
     """(keepSeatsFrom run id, guest id -> table id of that run's plan), or (None, None)."""
@@ -17,4 +19,4 @@ def previous_plan(repo, event_id: str, run_id: str | None = None) -> tuple[str |
     assignment = result.get("assignment")
     if not assignment:
         raise RuntimeError(f"keepSeatsFrom run {keep} has no plan")
-    return keep, {gid: tid for tid, gids in assignment.items() for gid in gids}
+    return keep, {gid: tid for tid, gids in tables_assignment(assignment).items() for gid in gids}

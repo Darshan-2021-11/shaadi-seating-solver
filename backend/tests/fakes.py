@@ -62,6 +62,21 @@ class FakeRepo:
     def delete_constraints(self, event_id: str, constraint_ids: list[str]) -> list[str]:
         return [c for c in constraint_ids if self.delete_constraint(event_id, c)]
 
+    def update_tables(
+        self, event_id, tables, last_table_num, expected_tables, expected_guest_count,
+        expected_constraint_count,
+    ) -> None:
+        meta = self.items.get((event_pk(event_id), "META"))
+        if (
+            meta is None
+            or meta["tables"] != expected_tables
+            or meta.get("guestCount") != expected_guest_count
+            or meta.get("constraintCount") != expected_constraint_count
+        ):
+            raise ConditionalCheckFailed("hall changed")
+        meta["tables"] = copy.deepcopy(tables)
+        meta["lastTableNum"] = last_table_num
+
     def put_constraint(self, event_id: str, item: dict) -> None:
         self._put_new(item)
         meta = self.items.get((event_pk(event_id), "META"))

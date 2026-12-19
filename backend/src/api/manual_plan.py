@@ -7,7 +7,7 @@ from api.http import ApiError, item_expires_at
 from api.log import log_event
 from api.repo import event_pk
 from api.views import region, solve_view
-from seating.scoring import evaluate
+from seating.scoring import assignment_to_tables, evaluate
 
 
 def check_assignment(problem, raw) -> dict[str, str]:
@@ -55,7 +55,7 @@ def save_manual(repo, event_id: str, meta: dict, problem, raw) -> dict:
             "score": ev.score,
             "hardViolations": ev.hard_violations,
             "violations": ev.violations,
-            "assignment": assignment,
+            "assignment": assignment_to_tables(problem, assignment),
             "metrics": ev.metrics,
             "candidates": [],
         },
