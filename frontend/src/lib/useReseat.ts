@@ -13,9 +13,6 @@ export interface ReseatOutcome {
   addedCount: number;
 }
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
-}
 
 /** Starts a solve (keeping seats from the current plan, or a full re-solve), polls it, and reports who moved. */
 export function useReseat(
@@ -28,13 +25,26 @@ export function useReseat(
   const [error, setError] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<ReseatOutcome | null>(null);
   const alive = useRef(true);
+  const wake = useRef<{ timer: ReturnType<typeof setTimeout>; done: () => void } | null>(null);
 
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
+      // T33: stop a pending poll sleep so no timer outlives the page.
+      if (wake.current) {
+        clearTimeout(wake.current.timer);
+        wake.current.done();
+        wake.current = null;
+      }
     };
   }, []);
+
+  function sleep(ms: number): Promise<void> {
+    return new Promise((done) => {
+      wake.current = { timer: setTimeout(() => { wake.current = null; done(); }, ms), done };
+    });
+  }
 
   async function run(mode: "keep" | "full") {
     if (!solve || solve.status !== "DONE" || !solve.result) return;
@@ -48,6 +58,7 @@ export function useReseat(
       const deadline = Date.now() + POLL_LIMIT_MS;
       while (alive.current && s.status === "RUNNING" && Date.now() < deadline) {
         await sleep(POLL_MS);
+        if (!alive.current) return;
         try {
           s = await api.getSolve(event.eventId, s.runId);
         } catch {

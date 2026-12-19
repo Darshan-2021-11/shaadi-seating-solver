@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import ConstraintsPanel from "../components/ConstraintsPanel";
@@ -6,7 +6,7 @@ import GuestsSection from "../components/GuestsSection";
 import HallSection from "../components/HallSection";
 import ReseatBanner from "../components/ReseatBanner";
 import PlanSection from "../components/PlanSection";
-import { hasDeleteEvent } from "../api/client";
+import { hasDeleteEvent, isTimeout } from "../api/client";
 import "../components/MyEvents.css";
 import Icon from "../components/icons";
 import Shell, { type NavItem } from "../components/Shell";
@@ -20,14 +20,14 @@ type LoadState =
   | { kind: "loading" }
   | { kind: "no-key" }
   | { kind: "gone" }
-  | { kind: "network" }
+  | { kind: "network"; timeout: boolean }
   | { kind: "error"; message: string }
   | { kind: "ready" };
 
 function errorState(err: unknown): LoadState {
   // 404, or 401 for a stored token that no longer matches: the event is gone (deleted or expired).
   if (err instanceof ApiError && (err.status === 401 || err.status === 404)) return { kind: "gone" };
-  if (err instanceof ApiError && err.status === 0) return { kind: "network" };
+  if (err instanceof ApiError && err.status === 0) return { kind: "network", timeout: isTimeout(err) };
   return { kind: "error", message: err instanceof Error ? err.message : "Could not load the event" };
 }
 
@@ -93,7 +93,7 @@ export default function EventPage({
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!hasToken) return;
+    if (!hasToken) return; // the render below shows the "no edit key" message, never "loading"
     let cancelled = false;
     api.getEvent(eventId).then(
       (ev) => {
@@ -135,13 +135,25 @@ export default function EventPage({
     }
   }, [staleRun, solveDone, solveRunId, eventId]);
 
+  // No setState after unmount (or after the route moved to another event).
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
   const reload = useCallback(() => {
     api.getEvent(eventId).then(
       (ev) => {
+        if (!mounted.current) return;
         setEvent(ev);
         setState({ kind: "ready" });
       },
-      (err: unknown) => setState(errorState(err)),
+      (err: unknown) => {
+        if (mounted.current) setState(errorState(err));
+      },
     );
   }, [eventId]);
 
@@ -184,7 +196,7 @@ export default function EventPage({
     return (
       <Shell>
         <section className="card" role="alert">
-          <p>Couldn&apos;t reach the server.</p>
+          <p>{state.timeout ? "The server took too long to respond." : "Couldn't reach the server."}</p>
           <p>
             <button
               type="button"
