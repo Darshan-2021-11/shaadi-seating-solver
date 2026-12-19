@@ -103,9 +103,9 @@
 }
 
 .sb-caption {
-  font-size: var(--fs-xs);
-  color: var(--muted);
-  letter-spacing: 0.02em;
+  font-size: var(--fs-md);
+  color: var(--text);
+  letter-spacing: 0.01em;
 }
 
 @keyframes sb-in {

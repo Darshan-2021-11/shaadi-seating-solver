@@ -38,15 +38,34 @@ export function hasDeleteConstraint<T extends object>(client: T): client is T & 
   return typeof (client as Partial<ConstraintDeleter>).deleteConstraint === "function";
 }
 
+/** Extra write added by T14a (DELETE /events/{eventId}); outside the ApiClient contract of ARCHITECTURE §6.1. */
+export interface DeleteEventResponse {
+  deleted: string;
+}
+
+export interface EventDeleter {
+  deleteEvent(eventId: string, token: string): Promise<DeleteEventResponse>;
+}
+
+export function hasDeleteEvent<T extends object>(client: T): client is T & EventDeleter {
+  return typeof (client as Partial<EventDeleter>).deleteEvent === "function";
+}
+
 export function createHttpClient(
   baseUrl: string,
   getToken: (eventId: string) => string | null,
   onActivity: (e: ActivityEntry) => void,
-): ApiClient & ConstraintDeleter {
-  async function call<T>(method: "GET" | "POST" | "DELETE", path: string, eventId: string | null, body?: unknown): Promise<T> {
+): ApiClient & ConstraintDeleter & EventDeleter {
+  async function call<T>(
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    eventId: string | null,
+    body?: unknown,
+    tokenOverride?: string,
+  ): Promise<T> {
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (eventId !== null) {
-      const token = getToken(eventId);
+      const token = tokenOverride ?? getToken(eventId);
       if (token) headers["x-edit-token"] = token;
     }
     const at = new Date().toISOString();
@@ -93,6 +112,8 @@ export function createHttpClient(
       (await call<{ solve: SolveView }>("POST", `/events/${enc(eventId)}/solves`, eventId, {})).solve,
     getSolve: async (eventId: string, runId: string) =>
       (await call<{ solve: SolveView }>("GET", `/events/${enc(eventId)}/solves/${enc(runId)}`, eventId)).solve,
+    deleteEvent: (eventId: string, token: string) =>
+      call<DeleteEventResponse>("DELETE", `/events/${enc(eventId)}`, eventId, undefined, token),
     deleteConstraint: (eventId: string, constraintId: string) =>
       call<DeleteConstraintResponse>(
         "DELETE",

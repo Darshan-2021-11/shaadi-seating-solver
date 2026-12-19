@@ -1,0 +1,92 @@
+.me-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.me-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.me-info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.me-name {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  overflow-wrap: anywhere;
+}
+
+.me-date {
+  font-size: var(--fs-sm);
+}
+
+.me-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.me-open {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}
+
+.me-delete,
+.ep-delete {
+  background: transparent;
+  color: var(--danger);
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-pill);
+  padding: var(--space-2) var(--space-4);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.me-delete:hover:not(:disabled),
+.ep-delete:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+.me-delete:focus-visible,
+.ep-delete:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.me-delete:disabled,
+.ep-delete:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ep-delete-row {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .me-delete,
+  .ep-delete {
+    transition: none;
+  }
+}

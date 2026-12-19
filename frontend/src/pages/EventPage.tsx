@@ -8,7 +8,10 @@ import HallPreview from "../components/HallPreview";
 import Scoreboard from "../components/Scoreboard";
 import SeatingChart from "../components/SeatingChart";
 import SolvePanel from "../components/SolvePanel";
-import { getToken } from "../lib/storage";
+import { hasDeleteEvent } from "../api/client";
+import "../components/MyEvents.css";
+import { navigate } from "../lib/router";
+import { getToken, removeStoredEvent } from "../lib/storage";
 
 type LoadState =
   | { kind: "loading" }
@@ -44,6 +47,8 @@ export default function EventPage({ eventId }: { eventId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [event, setEvent] = useState<EventView | null>(null);
   const [solve, setSolve] = useState<SolveView | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!hasToken) return;
@@ -73,6 +78,28 @@ export default function EventPage({ eventId }: { eventId: string }) {
       (err: unknown) => setState(errorState(err)),
     );
   }, [eventId]);
+
+  async function onDeleteEvent() {
+    if (deleting || !event) return;
+    if (!window.confirm(`Delete "${event.name}"? This removes the event and its guests and cannot be undone.`)) return;
+    setDeleteError(null);
+    if (!hasDeleteEvent(api)) {
+      setDeleteError("Deleting events is not available");
+      return;
+    }
+    setDeleting(true);
+    try {
+      await api.deleteEvent(eventId, getToken(eventId) ?? "");
+    } catch (err) {
+      if (!(err instanceof ApiError && err.status === 404)) {
+        setDeleteError(err instanceof Error ? err.message : "Could not delete the event");
+        setDeleting(false);
+        return;
+      }
+    }
+    removeStoredEvent(eventId);
+    navigate("#/");
+  }
 
   if (!hasToken || state.kind === "no-key") return <NoKey />;
   if (state.kind === "not-found") {
@@ -126,6 +153,16 @@ export default function EventPage({ eventId }: { eventId: string }) {
       )}
       <Scoreboard event={event} solve={solve} />
       <SeatingChart event={event} solve={solve} />
+      {deleteError && (
+        <p className="form-error" role="alert">
+          {deleteError}
+        </p>
+      )}
+      <div className="ep-delete-row">
+        <button type="button" className="ep-delete" disabled={deleting} onClick={() => void onDeleteEvent()}>
+          Delete event
+        </button>
+      </div>
     </div>
   );
 }
