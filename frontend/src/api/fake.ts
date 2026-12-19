@@ -309,6 +309,17 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
       });
     },
 
+    setTableWarmth(eventId: string, tableId: string, warmth: "warm" | "neutral"): Promise<EventView> {
+      return run("POST", `/events/${enc(eventId)}/tables/${enc(tableId)}/warmth`, 200, () => {
+        const { event } = load(eventId);
+        const table = event.tables.find((t) => t.id === tableId);
+        if (!table) throw new ApiError("NOT_FOUND", "Table not found", 404);
+        if (table.warmth === "draughty") throw new ApiError("INVALID_EVENT", "Draughty tables have no heater", 422);
+        table.warmth = warmth;
+        return event;
+      });
+    },
+
     deleteEvent(eventId: string, token: string): Promise<DeleteEventResponse> {
       void token;
       return run("DELETE", `/events/${enc(eventId)}`, 200, () => {

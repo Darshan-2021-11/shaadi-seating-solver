@@ -687,3 +687,20 @@ button:disabled {
     transform: none;
   }
 }
+
+/* T09: heater toggle tile button */
+.table-tile-btn {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  cursor: pointer;
+  border-radius: 10px;
+}
+
+.table-tile-btn:focus-visible {
+  outline: 2px solid var(--border-strong);
+  outline-offset: 2px;
+}

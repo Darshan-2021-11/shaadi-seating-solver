@@ -101,6 +101,17 @@ export default function EventPage({ eventId }: { eventId: string }) {
     navigate("#/");
   }
 
+  async function toggleWarmth(tableId: string) {
+    const table = event?.tables.find((t) => t.id === tableId);
+    if (!table || !api.setTableWarmth) return;
+    try {
+      await api.setTableWarmth(eventId, tableId, table.warmth === "warm" ? "neutral" : "warm");
+      reload();
+    } catch (err) {
+      setDeleteError(err instanceof Error ? err.message : "Could not change the heater");
+    }
+  }
+
   if (!hasToken || state.kind === "no-key") return <NoKey />;
   if (state.kind === "not-found") {
     return (
@@ -140,7 +151,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
       </ol>
       <section className="card" aria-labelledby="step1-heading">
         <h2 id="step1-heading">Step 1 · Hall</h2>
-        <HallPreview tables={event.tables} />
+        <HallPreview tables={event.tables} onToggleWarmth={api.setTableWarmth ? toggleWarmth : undefined} />
       </section>
       <GuestImportPanel event={event} onChanged={reload} />
       <GuestSearch guests={event.guests} />

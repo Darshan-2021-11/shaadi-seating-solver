@@ -112,6 +112,15 @@ export function createHttpClient(
       (await call<{ solve: SolveView }>("POST", `/events/${enc(eventId)}/solves`, eventId, {})).solve,
     getSolve: async (eventId: string, runId: string) =>
       (await call<{ solve: SolveView }>("GET", `/events/${enc(eventId)}/solves/${enc(runId)}`, eventId)).solve,
+    setTableWarmth: async (eventId: string, tableId: string, warmth: "warm" | "neutral") =>
+      (
+        await call<{ event: EventView }>(
+          "POST",
+          `/events/${enc(eventId)}/tables/${enc(tableId)}/warmth`,
+          eventId,
+          { warmth },
+        )
+      ).event,
     deleteEvent: (eventId: string, token: string) =>
       call<DeleteEventResponse>("DELETE", `/events/${enc(eventId)}`, eventId, undefined, token),
     deleteConstraint: (eventId: string, constraintId: string) =>

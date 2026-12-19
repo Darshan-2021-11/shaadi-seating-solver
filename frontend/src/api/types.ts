@@ -25,4 +25,6 @@ export interface ApiClient {
   addConstraint(eventId: string, req: AddConstraintRequest): Promise<ConstraintView>;
   startSolve(eventId: string): Promise<SolveView>;
   getSolve(eventId: string, runId: string): Promise<SolveView>;
+  /** T09 stretch: POST /events/{eventId}/tables/{tableId}/warmth. Optional, so older clients and mocks stay valid. */
+  setTableWarmth?(eventId: string, tableId: string, warmth: "warm" | "neutral"): Promise<EventView>;
 }
