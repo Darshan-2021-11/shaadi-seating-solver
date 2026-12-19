@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useDemoMode } from "../lib/demoMode";
+import { isManual } from "../lib/plan";
 import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import "./SolvePanel.css";
@@ -124,8 +125,14 @@ export default function SolvePanel({
 
       {solve?.status === "DONE" && (
         <p className="sp-status sp-done">
-          Done in {solve.finishedAt ? seconds(solve.startedAt, Date.parse(solve.finishedAt)) : 0}s · best of 4
-          runs{demo ? ` (seed ${solve.result?.bestSeed ?? "?"})` : ""}
+          {isManual(solve) ? (
+            "Manual edit"
+          ) : (
+            <>
+              Done in {solve.finishedAt ? seconds(solve.startedAt, Date.parse(solve.finishedAt)) : 0}s · best of 4
+              runs{demo ? ` (seed ${solve.result?.bestSeed ?? "?"})` : ""}
+            </>
+          )}
         </p>
       )}
 

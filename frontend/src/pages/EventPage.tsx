@@ -7,9 +7,8 @@ import GuestImportPanel from "../components/GuestImportPanel";
 import HallPreview from "../components/HallPreview";
 import LateRsvpPanel from "../components/LateRsvpPanel";
 import ReseatBanner from "../components/ReseatBanner";
-import Scoreboard from "../components/Scoreboard";
-import SeatingChart from "../components/SeatingChart";
-import SolvePanel from "../components/SolvePanel";
+import PlanSection from "../components/PlanSection";
+import SharePanel from "../components/SharePanel";
 import { hasDeleteEvent } from "../api/client";
 import "../components/MyEvents.css";
 import Icon from "../components/icons";
@@ -217,6 +216,7 @@ export default function EventPage({
     { id: "plan", label: "Plan", icon: "check", status: planStatus, alert: planStatus === "Out of date" },
     { id: "rsvp", label: "Late RSVP", icon: "plus" },
     { id: "export", label: "Export", icon: "print" },
+    ...(api.shareEvent ? [{ id: "share" as const, label: "Share", icon: "share" as const }] : []),
   ];
 
   return (
@@ -257,22 +257,16 @@ export default function EventPage({
         {section === "guests" && <GuestImportPanel event={event} onChanged={reload} />}
         {section === "rules" && <ConstraintsPanel event={event} onChanged={onDataChanged} />}
         {section === "plan" && (
-          <>
-            <SolvePanel event={event} solve={solve} onSolveChange={setSolve} />
-            {tablesUsed && (
-              <p className="muted" data-testid="tables-used">
-                {tablesUsed}
-              </p>
-            )}
-            <Scoreboard event={event} solve={solve} />
-            <SeatingChart
-              event={event}
-              solve={solve}
-              highlight={reseat && solve?.runId === reseat.runId ? { moved: reseat.moved, added: reseat.added } : null}
-              outOfDate={outOfDate}
-            />
-          </>
+          <PlanSection
+            event={event}
+            solve={solve}
+            onSolveChange={setSolve}
+            highlight={reseat && solve?.runId === reseat.runId ? { moved: reseat.moved, added: reseat.added } : null}
+            outOfDate={outOfDate}
+            tablesUsed={tablesUsed}
+          />
         )}
+        {section === "share" && api.shareEvent && <SharePanel eventId={eventId} />}
         {section === "rsvp" && (
           <LateRsvpPanel
             event={event}

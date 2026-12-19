@@ -1,0 +1,114 @@
+/* F6: drag editing in the Plan section. */
+.pe-bar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.pe-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+.pe-row button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pe-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.pe-notice {
+  margin: 0;
+  font-size: var(--fs-sm);
+  color: var(--text);
+}
+.pe-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-width: 28rem;
+}
+.pe-pick .ui-field {
+  flex: 1 1 14rem;
+}
+
+.sc-edit .sc-chip[draggable="true"] {
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.sc-edit .sc-chip[draggable="true"]:active {
+  cursor: grabbing;
+}
+.sc-edit .sc-chip[data-locked="true"] {
+  opacity: 0.8;
+  cursor: not-allowed;
+}
+.sc-edit .sc-chip:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 2px;
+}
+.sc-edit .sc-table {
+  transition: none;
+}
+.sc-edit .sc-table:hover {
+  transform: none;
+}
+.sc-table-drop {
+  border-style: dashed;
+  border-color: var(--yellow);
+  background: var(--chip-bg);
+}
+.sc-table-count-over {
+  background: var(--danger-solid);
+  color: #fff;
+}
+.sb-edit-note {
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* F4: share section and read-only page. */
+.share-link {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  margin: var(--space-3) 0;
+}
+.share-link code {
+  flex: 1 1 18rem;
+  min-width: 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere;
+  font-size: var(--fs-sm);
+}
+.view-page {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.view-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.view-head h1 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.view-tag {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from "react";
 import { listEvents } from "./storage";
 
-export const SECTIONS = ["hall", "guests", "rules", "plan", "rsvp", "export"] as const;
+export const SECTIONS = ["hall", "guests", "rules", "plan", "rsvp", "export", "share"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export type Route =
   | { page: "create" }
   | { page: "events" }
+  | { page: "view"; eventId: string; token: string }
   | { page: "event"; eventId: string; section: Section | null };
 
 export function eventHash(eventId: string, section?: Section | null): string {
@@ -19,6 +20,14 @@ function parseHash(hash: string): Route {
     try {
       const section = (SECTIONS as readonly string[]).includes(m[2] ?? "") ? (m[2] as Section) : null;
       return { page: "event", eventId: decodeURIComponent(m[1]), section };
+    } catch {
+      return { page: "create" };
+    }
+  }
+  const v = /^#\/v\/([^/?#]+)(?:\?(.*))?$/.exec(hash);
+  if (v) {
+    try {
+      return { page: "view", eventId: decodeURIComponent(v[1]), token: new URLSearchParams(v[2] ?? "").get("t") ?? "" };
     } catch {
       return { page: "create" };
     }
