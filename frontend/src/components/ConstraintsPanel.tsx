@@ -3,12 +3,14 @@ import { api, ApiError } from "../api";
 import { hasDeleteConstraint } from "../api/client";
 import Icon from "./icons";
 import type { ConstraintKind, EventView } from "../api/types";
+import { getToken } from "../lib/storage";
 import GuestPicker from "./GuestPicker";
 import "./ConstraintsPanel.css";
 
 export default function ConstraintsPanel({ event, onChanged }: { event: EventView; onChanged: () => void }) {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
+  const [tableId, setTableId] = useState("");
   const [kind, setKind] = useState<ConstraintKind>("APART");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,16 +35,24 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
     );
   }
 
-  const canAdd = a !== "" && b !== "" && a !== b && !sending;
+  const isPin = kind === "PIN";
+  const canPin = typeof api.pinGuest === "function";
+  const canAdd = isPin ? a !== "" && tableId !== "" && !sending : a !== "" && b !== "" && a !== b && !sending;
 
   async function onAdd() {
     if (!canAdd) return;
     setError(null);
     setSending(true);
     try {
-      await api.addConstraint(event.eventId, { kind, guestIds: [a, b] });
+      if (kind === "PIN") {
+        if (!api.pinGuest) throw new Error("Pinning guests is not available");
+        await api.pinGuest(event.eventId, getToken(event.eventId) ?? "", a, tableId);
+        setTableId("");
+      } else {
+        await api.addConstraint(event.eventId, { kind, guestIds: [a, b] });
+        setB("");
+      }
       setA("");
-      setB("");
       onChanged();
     } catch (err) {
       setError(err instanceof ApiError || err instanceof Error ? err.message : "Could not add the rule");
@@ -80,8 +90,22 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
     <section className="card" data-testid="constraints-panel">
       <h2>Step 3 · Rules</h2>
       <div className="cp-form">
-        <GuestPicker label="Guest A" guests={sorted} value={a} onChange={setA} disabled={sending} />
-        <GuestPicker label="Guest B" guests={sorted} value={b} onChange={setB} disabled={sending} />
+        <GuestPicker label={isPin ? "Guest" : "Guest A"} guests={sorted} value={a} onChange={setA} disabled={sending} />
+        {isPin ? (
+          <label className="cp-field cp-table">
+            Table
+            <select value={tableId} onChange={(e) => setTableId(e.target.value)} disabled={sending}>
+              <option value="">Choose a table</option>
+              {event.tables.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <GuestPicker label="Guest B" guests={sorted} value={b} onChange={setB} disabled={sending} />
+        )}
         <fieldset className="cp-kind">
           <legend>Rule</legend>
           <label>
@@ -104,9 +128,21 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
             />
             Keep together
           </label>
+          {canPin && (
+            <label>
+              <input
+                type="radio"
+                name="cp-kind"
+                value="PIN"
+                checked={kind === "PIN"}
+                onChange={() => setKind("PIN")}
+              />
+              Pin to table
+            </label>
+          )}
         </fieldset>
         <button type="button" className="primary" disabled={!canAdd} onClick={onAdd}>
-          Add rule
+          {isPin ? "Pin guest" : "Add rule"}
         </button>
       </div>
       {error && (
@@ -120,17 +156,24 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
           .map((c) => {
             const [x, y] = c.guestIds;
             const nx = nameById.get(x) ?? x;
-            const ny = nameById.get(y) ?? y;
+            const ny = y === undefined ? "" : (nameById.get(y) ?? y);
+            const label = event.tables.find((t) => t.id === c.tableId)?.label ?? c.tableId ?? "?";
+            const text =
+              c.kind === "PIN"
+                ? `Pinned: ${nx} → ${label}`
+                : c.kind === "APART"
+                  ? `Keep apart: ${nx} ↔ ${ny}`
+                  : `Keep together: ${nx} ↔ ${ny}`;
+            const cls = c.kind === "PIN" ? "cp-pin" : c.kind === "APART" ? "cp-apart" : "cp-together";
             return (
-              <li key={c.id} className={c.kind === "APART" ? "cp-apart" : "cp-together"}>
+              <li key={c.id} className={cls}>
                 <span className="cp-rule-text">
-                  <Icon name={c.kind === "APART" ? "apart" : "link"} />{" "}
-                  {c.kind === "APART" ? `Keep apart: ${nx} ↔ ${ny}` : `Keep together: ${nx} ↔ ${ny}`}
+                  <Icon name={c.kind === "PIN" ? "pin" : c.kind === "APART" ? "apart" : "link"} /> {text}
                 </span>
                 <button
                   type="button"
                   className="cp-remove"
-                  aria-label={`Remove rule ${c.kind} ${nx} and ${ny}`}
+                  aria-label={c.kind === "PIN" ? `Remove pin ${nx}` : `Remove rule ${c.kind} ${nx} and ${ny}`}
                   disabled={removing !== null}
                   onClick={() => onRemove(c.id)}
                 >

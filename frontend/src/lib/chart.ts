@@ -22,6 +22,7 @@ export type Mark = "apart" | "together";
 export function constraintMarks(event: EventView): Record<string, Mark[]> {
   const marks: Record<string, Mark[]> = {};
   for (const c of event.constraints) {
+    if (c.kind === "PIN") continue;
     const mark: Mark = c.kind === "APART" ? "apart" : "together";
     for (const id of c.guestIds) {
       const list = (marks[id] ??= []);
@@ -29,6 +30,11 @@ export function constraintMarks(event: EventView): Record<string, Mark[]> {
     }
   }
   return marks;
+}
+
+/** Guest ids that have a PIN rule. */
+export function pinnedGuestIds(event: EventView): Set<string> {
+  return new Set(event.constraints.filter((c) => c.kind === "PIN").map((c) => c.guestIds[0]));
 }
 
 export interface TableCard { table: TableView; guests: GuestView[]; seated: number; violationMessages: string[] }

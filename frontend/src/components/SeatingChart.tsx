@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import type { EventView, GuestView, SolveView, TableView } from "../api/types";
-import { buildTableCards, constraintMarks, groupColorMap, NO_GROUP_COLOR, type Mark } from "../lib/chart";
+import { buildTableCards, constraintMarks, groupColorMap, NO_GROUP_COLOR, pinnedGuestIds, type Mark } from "../lib/chart";
 import Icon from "./icons";
 import "./SeatingChart.css";
 
@@ -31,26 +31,60 @@ function TableIcons({ table }: { table: TableView }) {
   );
 }
 
-function GuestChip({ guest, color, marks }: { guest: GuestView; color: string; marks: Mark[] }) {
+export interface ChipHighlight {
+  moved: ReadonlySet<string>;
+  added: ReadonlySet<string>;
+}
+
+function GuestChip({
+  guest,
+  color,
+  marks,
+  pinned,
+  status,
+}: {
+  guest: GuestView;
+  color: string;
+  marks: Mark[];
+  pinned: boolean;
+  status: "moved" | "new" | null;
+}) {
   const first = marks[0];
   const style: CSSProperties = { "--c": color } as CSSProperties;
   if (first) style.border = MARK_STYLE[first].border;
   const title = marks.length > 0 ? marks.map((m) => MARK_STYLE[m].title).join(" · ") : undefined;
   return (
-    <li className="sc-chip" style={style} title={title}>
+    <li
+      className={status === "moved" ? "sc-chip sc-chip-moved" : status === "new" ? "sc-chip sc-chip-new" : "sc-chip"}
+      style={style}
+      title={status === "moved" ? "Moved to a different table" : title}
+      data-pinned={pinned ? "true" : undefined}
+      data-status={status ?? undefined}
+    >
       <i className="sc-dot" aria-hidden="true" />
       <span>{guest.name}</span>
+      {pinned && <Icon name="pin" label="pinned" />}
+      {status === "new" && <span className="sc-badge">new</span>}
       {guest.tags.includes("elder") && <Icon name="elder" label="elder" />}
       {guest.tags.includes("wheelchair") && <Icon name="wheelchair" label="wheelchair user" />}
     </li>
   );
 }
 
-export default function SeatingChart({ event, solve }: { event: EventView; solve: SolveView | null }) {
+export default function SeatingChart({
+  event,
+  solve,
+  highlight,
+}: {
+  event: EventView;
+  solve: SolveView | null;
+  highlight?: ChipHighlight | null;
+}) {
   if (solve?.status !== "DONE" || !solve.result) return null;
   const colors = groupColorMap(event.guests);
   const marks = constraintMarks(event);
   const cards = buildTableCards(event, solve.result);
+  const pins = pinnedGuestIds(event);
 
   return (
     <section className="card seating-chart" data-testid="seating-chart" aria-labelledby="seating-heading">
@@ -66,6 +100,11 @@ export default function SeatingChart({ event, solve }: { event: EventView; solve
         <li><Icon name="wind" /> draughty</li>
         <li><Icon name="wheelchair" /> wheelchair space</li>
         <li><Icon name="elder" /> elder</li>
+        {pins.size > 0 && (
+          <li>
+            <Icon name="pin" /> pinned
+          </li>
+        )}
       </ul>
       <div className="sc-grid">
         {cards.map(({ table, guests, seated, violationMessages }) => (
@@ -91,6 +130,8 @@ export default function SeatingChart({ event, solve }: { event: EventView; solve
                     guest={g}
                     color={g.group !== null ? (colors[g.group] ?? NO_GROUP_COLOR) : NO_GROUP_COLOR}
                     marks={marks[g.id] ?? []}
+                    pinned={pins.has(g.id)}
+                    status={highlight?.added.has(g.id) ? "new" : highlight?.moved.has(g.id) ? "moved" : null}
                   />
                 ))}
               </ul>

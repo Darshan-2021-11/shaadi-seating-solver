@@ -176,3 +176,29 @@
   width: 14px;
   height: 14px;
 }
+
+.sc-chip-moved {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.sc-chip-new {
+  outline: 2px dashed var(--together);
+  outline-offset: 1px;
+}
+
+.sc-badge {
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--together);
+  color: #0b0b0b;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sc-badge-moved {
+  background: var(--accent);
+  color: var(--on-yellow);
+}

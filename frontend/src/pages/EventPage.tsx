@@ -6,6 +6,7 @@ import ExportBar from "../components/ExportBar";
 import GuestImportPanel from "../components/GuestImportPanel";
 import GuestSearch from "../components/GuestSearch";
 import HallPreview from "../components/HallPreview";
+import LateRsvpPanel, { type ReseatOutcome } from "../components/LateRsvpPanel";
 import Scoreboard from "../components/Scoreboard";
 import SeatingChart from "../components/SeatingChart";
 import SolvePanel from "../components/SolvePanel";
@@ -49,6 +50,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [event, setEvent] = useState<EventView | null>(null);
   const [solve, setSolve] = useState<SolveView | null>(null);
+  const [reseat, setReseat] = useState<ReseatOutcome | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -164,8 +166,19 @@ export default function EventPage({ eventId }: { eventId: string }) {
           {tablesUsed}
         </p>
       )}
+      <LateRsvpPanel
+        event={event}
+        solve={solve}
+        onChanged={reload}
+        onSolveChange={setSolve}
+        onReseated={setReseat}
+      />
       <Scoreboard event={event} solve={solve} />
-      <SeatingChart event={event} solve={solve} />
+      <SeatingChart
+        event={event}
+        solve={solve}
+        highlight={reseat && solve?.runId === reseat.runId ? { moved: reseat.moved, added: reseat.added } : null}
+      />
       <ExportBar event={event} solve={solve} />
       {deleteError && (
         <p className="form-error" role="alert">

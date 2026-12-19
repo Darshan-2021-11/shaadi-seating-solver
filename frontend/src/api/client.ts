@@ -7,6 +7,9 @@ import type {
   CreateEventResponse,
   EventView,
   ImportGuestsResponse,
+  RsvpRequest,
+  RsvpResponse,
+  StartSolveOptions,
   SolveView,
 } from "./types";
 
@@ -108,8 +111,27 @@ export function createHttpClient(
     addConstraint: async (eventId: string, req: AddConstraintRequest) =>
       (await call<{ constraint: ConstraintView }>("POST", `/events/${enc(eventId)}/constraints`, eventId, req))
         .constraint,
-    startSolve: async (eventId: string) =>
-      (await call<{ solve: SolveView }>("POST", `/events/${enc(eventId)}/solves`, eventId, {})).solve,
+    startSolve: async (eventId: string, opts?: StartSolveOptions) =>
+      (
+        await call<{ solve: SolveView }>(
+          "POST",
+          `/events/${enc(eventId)}/solves`,
+          eventId,
+          opts?.keepSeatsFrom ? { keepSeatsFrom: opts.keepSeatsFrom } : {},
+        )
+      ).solve,
+    pinGuest: async (eventId: string, token: string, guestId: string, tableId: string) =>
+      (
+        await call<{ constraint: ConstraintView }>(
+          "POST",
+          `/events/${enc(eventId)}/constraints`,
+          eventId,
+          { kind: "PIN", guestIds: [guestId], tableId },
+          token,
+        )
+      ).constraint,
+    rsvp: (eventId: string, token: string, req: RsvpRequest) =>
+      call<RsvpResponse>("POST", `/events/${enc(eventId)}/guests/rsvp`, eventId, req, token),
     getSolve: async (eventId: string, runId: string) =>
       (await call<{ solve: SolveView }>("GET", `/events/${enc(eventId)}/solves/${enc(runId)}`, eventId)).solve,
     setTableWarmth: async (eventId: string, tableId: string, warmth: "warm" | "neutral") =>

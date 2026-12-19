@@ -29,6 +29,12 @@ export default function Scoreboard({ solve }: { event: EventView; solve: SolveVi
             {`${m.apartSatisfied + m.togetherSatisfied}/${m.apartTotal + m.togetherTotal}`}
           </span>
         </div>
+        {m.pinsKept !== undefined && (
+          <div className="sb-tile" data-testid="tile-pins">
+            <span className="sb-label">Pinned guests kept at their table</span>
+            <span className="sb-value">{m.pinsKept}</span>
+          </div>
+        )}
         <div className="sb-tile sb-runs" data-testid="tile-runs">
           <span className="sb-label">{demo ? "Solver runs" : "4 attempts, best kept"}</span>
           <ul>
