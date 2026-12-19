@@ -84,7 +84,7 @@ export default function GuestImportPanel({
         </>
       ) : (
         <>
-          {children}
+          {children && <div className="gi-toolbar" data-testid="guests-toolbar">{children}</div>}
           <GuestTabs guests={event.guests} summary={s} onRemove={onRemove} busy={removing} />
         </>
       )}

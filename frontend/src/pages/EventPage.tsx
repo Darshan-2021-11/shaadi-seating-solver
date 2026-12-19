@@ -286,6 +286,7 @@ export default function EventPage({
             highlight={reseat && solve?.runId === reseat.runId ? { moved: reseat.moved, added: reseat.added } : null}
             outOfDate={outOfDate}
             tablesUsed={tablesUsed}
+            onConstraintsChanged={reload}
           />
         )}
       </div>

@@ -80,44 +80,17 @@ const solve = (assignment: Record<string, string[]>, metrics: Partial<SolveMetri
   },
 });
 
-function pick(label: string, name: string) {
-  const input = screen.getByLabelText(label);
-  fireEvent.focus(input);
-  fireEvent.change(input, { target: { value: name } });
-  fireEvent.click(screen.getByRole("option", { name: new RegExp(name) }));
-}
-
-function pickTable(label: string) {
-  fireEvent.click(screen.getByLabelText("Table"));
-  fireEvent.click(screen.getByRole("option", { name: new RegExp(`^${label}`) }));
-}
-
 describe("pins", () => {
   beforeEach(() => {
     for (const f of Object.values(m)) f.mockReset();
   });
   afterEach(() => cleanup());
 
-  it("adds a pin through the table select", async () => {
-    m.pinGuest.mockResolvedValue({ id: "c1", kind: "PIN", guestIds: ["g001"], tableId: "t01", createdAt: "x" });
-    const onChanged = vi.fn();
-    render(<ConstraintsPanel event={event} onChanged={onChanged} />);
-    fireEvent.click(screen.getByLabelText("Pin to table"));
-    pick("Guest", "Kamla");
-    pickTable("T1");
-    fireEvent.click(screen.getByRole("button", { name: "Pin guest" }));
-    await waitFor(() => expect(onChanged).toHaveBeenCalled());
-    expect(m.pinGuest).toHaveBeenCalledWith("ev1", expect.any(String), "g001", "t01");
-  });
-
-  it("shows the server message on 422", async () => {
-    m.pinGuest.mockRejectedValue(new Error("Kamla Devi (Dadi) uses a wheelchair, and table T2 is not wheelchair accessible"));
+  it("has no pin builder on the Rules tab, only a hint", () => {
     render(<ConstraintsPanel event={event} onChanged={() => {}} />);
-    fireEvent.click(screen.getByLabelText("Pin to table"));
-    pick("Guest", "Kamla");
-    pickTable("T2");
-    fireEvent.click(screen.getByRole("button", { name: "Pin guest" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent("not wheelchair accessible");
+    expect(screen.queryByLabelText("Pin to table")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Pin guest" })).toBeNull();
+    expect(screen.getByTestId("pin-hint")).toHaveTextContent("Pin guests from the seating plan");
   });
 
   it("lists a pin with the table label, and the chip shows the pin icon", () => {
