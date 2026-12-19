@@ -1,4 +1,4 @@
-import { useState, type ChangeEvent } from "react";
+import { useState, type ChangeEvent, type ReactNode } from "react";
 import { api, ApiError } from "../api";
 import type { EventView } from "../api/types";
 import GuestTabs from "./GuestTabs";
@@ -15,7 +15,21 @@ function readFileText(file: File): Promise<string> {
   });
 }
 
-export default function GuestImportPanel({ event, onChanged }: { event: EventView; onChanged: () => void }) {
+export default function GuestImportPanel({
+  event,
+  onChanged,
+  onRemove,
+  removing = false,
+  children,
+}: {
+  event: EventView;
+  onChanged: () => void;
+  /** Per-row and "Remove selected" removal in the guest table. */
+  onRemove?: (ids: string[]) => void;
+  removing?: boolean;
+  /** Shown after the guest tabs once guests are imported (the Add guests form and results). */
+  children?: ReactNode;
+}) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -45,7 +59,7 @@ export default function GuestImportPanel({ event, onChanged }: { event: EventVie
   const s = event.guestSummary;
   return (
     <section className="card" data-testid="guest-import-panel">
-      <h2>Step 2 · Guests</h2>
+      <h2>Guests</h2>
       {s === null ? (
         <>
           <p className="muted">
@@ -70,7 +84,8 @@ export default function GuestImportPanel({ event, onChanged }: { event: EventVie
         </>
       ) : (
         <>
-          <GuestTabs guests={event.guests} summary={s} />
+          {children}
+          <GuestTabs guests={event.guests} summary={s} onRemove={onRemove} busy={removing} />
         </>
       )}
     </section>

@@ -13,7 +13,7 @@ afterEach(() => cleanup());
 
 describe("CreatePage caps", () => {
   it("shows the 400-guest and 400-seat limits and no 60-table limit", () => {
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     expect(screen.getByTestId("caps")).toHaveTextContent(
       "up to 400 guests, up to 400 seats total; 2–20 seats per table",
     );
@@ -25,7 +25,7 @@ describe("CreatePage caps", () => {
   });
 
   it("allows 100 tables while total seats stay within 400", () => {
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     fireEvent.change(screen.getByLabelText("Seats per table"), { target: { value: "2" } });
     fireEvent.change(screen.getByLabelText("Number of tables"), { target: { value: "100" } });
     expect(screen.getByRole("button", { name: "Create event" })).toBeEnabled();

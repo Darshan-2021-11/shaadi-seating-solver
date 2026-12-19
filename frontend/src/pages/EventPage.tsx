@@ -2,32 +2,32 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import ConstraintsPanel from "../components/ConstraintsPanel";
-import ExportBar from "../components/ExportBar";
-import GuestImportPanel from "../components/GuestImportPanel";
-import HallPreview from "../components/HallPreview";
-import LateRsvpPanel from "../components/LateRsvpPanel";
+import GuestsSection from "../components/GuestsSection";
+import HallSection from "../components/HallSection";
 import ReseatBanner from "../components/ReseatBanner";
 import PlanSection from "../components/PlanSection";
-import SharePanel from "../components/SharePanel";
 import { hasDeleteEvent } from "../api/client";
 import "../components/MyEvents.css";
 import Icon from "../components/icons";
 import Shell, { type NavItem } from "../components/Shell";
 import { formatEpoch } from "../lib/dates";
+import { reportRemoved } from "../lib/notice";
 import { navigate, type Section } from "../lib/router";
-import { getToken, removeStoredEvent, setStoredEndDate } from "../lib/storage";
+import { getStaleRun, getToken, removeStoredEvent, setStaleRun, setStoredEndDate } from "../lib/storage";
 import { useReseat, type ReseatOutcome } from "../lib/useReseat";
 
 type LoadState =
   | { kind: "loading" }
   | { kind: "no-key" }
-  | { kind: "not-found" }
+  | { kind: "gone" }
+  | { kind: "network" }
   | { kind: "error"; message: string }
   | { kind: "ready" };
 
 function errorState(err: unknown): LoadState {
-  if (err instanceof ApiError && err.status === 401) return { kind: "no-key" };
-  if (err instanceof ApiError && err.status === 404) return { kind: "not-found" };
+  // 404, or 401 for a stored token that no longer matches: the event is gone (deleted or expired).
+  if (err instanceof ApiError && (err.status === 401 || err.status === 404)) return { kind: "gone" };
+  if (err instanceof ApiError && err.status === 0) return { kind: "network" };
   return { kind: "error", message: err instanceof Error ? err.message : "Could not load the event" };
 }
 
@@ -79,7 +79,8 @@ export default function EventPage({
   const [solve, setSolve] = useState<SolveView | null>(null);
   const [reseat, setReseat] = useState<ReseatOutcome | null>(null);
   // Re-seat needed: the run id of the plan that was current when the guest list or rules last changed.
-  const [staleFor, setStaleFor] = useState<{ runId: string | null } | null>(null);
+  // Persisted per event so it survives a reload; cleared when a different plan becomes current.
+  const [staleRun, setStaleRunState] = useState<string | null>(() => getStaleRun(eventId));
   const [dismissed, setDismissed] = useState(false);
   const banner = useReseat(
     event ?? EMPTY_EVENT,
@@ -87,6 +88,7 @@ export default function EventPage({
     setSolve,
     setReseat,
   );
+  const [attempt, setAttempt] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -108,13 +110,30 @@ export default function EventPage({
     return () => {
       cancelled = true;
     };
-  }, [eventId, hasToken]);
+  }, [eventId, hasToken, attempt]);
+
+  const gone = state.kind === "gone";
+  useEffect(() => {
+    if (!gone) return;
+    removeStoredEvent(eventId);
+    reportRemoved(1);
+    navigate("#/events");
+  }, [gone, eventId]);
 
   const solveRunId = solve?.runId ?? null;
+  const solveDone = solve?.status === "DONE";
   const markChanged = useCallback(() => {
-    setStaleFor({ runId: solveRunId });
+    if (!solveDone || solveRunId === null) return; // no plan yet: nothing is out of date
+    setStaleRunState(solveRunId);
+    setStaleRun(eventId, solveRunId);
     setDismissed(false);
-  }, [solveRunId]);
+  }, [solveDone, solveRunId, eventId]);
+
+  useEffect(() => {
+    if (staleRun !== null && solveDone && solveRunId !== null && solveRunId !== staleRun) {
+      setStaleRun(eventId, null); // the state value is ignored from now on: it no longer matches the current plan
+    }
+  }, [staleRun, solveDone, solveRunId, eventId]);
 
   const reload = useCallback(() => {
     api.getEvent(eventId).then(
@@ -153,17 +172,6 @@ export default function EventPage({
     navigate("#/");
   }
 
-  async function toggleWarmth(tableId: string) {
-    const table = event?.tables.find((t) => t.id === tableId);
-    if (!table || !api.setTableWarmth) return;
-    try {
-      await api.setTableWarmth(eventId, tableId, table.warmth === "warm" ? "neutral" : "warm");
-      onDataChanged();
-    } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Could not change the heater");
-    }
-  }
-
   if (!hasToken || state.kind === "no-key") {
     return (
       <Shell>
@@ -171,13 +179,22 @@ export default function EventPage({
       </Shell>
     );
   }
-  if (state.kind === "not-found") {
+  if (state.kind === "gone") return null;
+  if (state.kind === "network") {
     return (
       <Shell>
         <section className="card" role="alert">
-          <p>Event not found</p>
+          <p>Couldn&apos;t reach the server.</p>
           <p>
-            <a href="#/new">Create a new event</a>
+            <button
+              type="button"
+              onClick={() => {
+                setState({ kind: "loading" });
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Retry
+            </button>
           </p>
         </section>
       </Shell>
@@ -203,7 +220,7 @@ export default function EventPage({
   }
 
   const tablesUsed = tablesUsedText(event, solve);
-  const outOfDate = staleFor !== null && solve?.status === "DONE" && solve.runId === staleFor.runId;
+  const outOfDate = staleRun !== null && solve?.status === "DONE" && solve.runId === staleRun;
   const showBanner = !dismissed && (outOfDate || banner.reseating !== null || banner.error !== null);
 
   const section = routeSection ?? defaultSection(event);
@@ -214,9 +231,6 @@ export default function EventPage({
     { id: "guests", label: "Guests", icon: "users", status: String(event.guests.length) },
     { id: "rules", label: "Rules", icon: "link", status: String(event.constraints.length) },
     { id: "plan", label: "Plan", icon: "check", status: planStatus, alert: planStatus === "Out of date" },
-    { id: "rsvp", label: "Late RSVP", icon: "plus" },
-    { id: "export", label: "Export", icon: "print" },
-    ...(api.shareEvent ? [{ id: "share" as const, label: "Share", icon: "share" as const }] : []),
   ];
 
   return (
@@ -240,6 +254,7 @@ export default function EventPage({
         )}
         {showBanner && (
           <ReseatBanner
+            variant="toast"
             reseating={banner.reseating}
             error={banner.error}
             canAct={outOfDate}
@@ -248,13 +263,20 @@ export default function EventPage({
             onDismiss={() => setDismissed(true)}
           />
         )}
-        {section === "hall" && (
-          <section className="card" aria-labelledby="step1-heading">
-            <h2 id="step1-heading">Hall</h2>
-            <HallPreview tables={event.tables} onToggleWarmth={api.setTableWarmth ? toggleWarmth : undefined} />
-          </section>
+        {section === "plan" && outOfDate && (
+          <ReseatBanner
+            variant="inline"
+            showActions={!showBanner}
+            reseating={banner.reseating}
+            error={null}
+            canAct={outOfDate}
+            onKeepSeats={() => void banner.keepSeats()}
+            onFullSolve={() => void banner.fullSolve()}
+            onDismiss={() => undefined}
+          />
         )}
-        {section === "guests" && <GuestImportPanel event={event} onChanged={reload} />}
+        {section === "hall" && <HallSection event={event} onSaved={onDataChanged} />}
+        {section === "guests" && <GuestsSection event={event} onChanged={onDataChanged} />}
         {section === "rules" && <ConstraintsPanel event={event} onChanged={onDataChanged} />}
         {section === "plan" && (
           <PlanSection
@@ -265,26 +287,6 @@ export default function EventPage({
             outOfDate={outOfDate}
             tablesUsed={tablesUsed}
           />
-        )}
-        {section === "share" && api.shareEvent && <SharePanel eventId={eventId} />}
-        {section === "rsvp" && (
-          <LateRsvpPanel
-            event={event}
-            solve={solve}
-            onChanged={onDataChanged}
-            onSolveChange={setSolve}
-            onReseated={setReseat}
-          />
-        )}
-        {section === "export" && (
-          <section className="card" aria-labelledby="export-heading">
-            <h2 id="export-heading">Export</h2>
-            {solve?.status === "DONE" ? (
-              <ExportBar event={event} solve={solve} />
-            ) : (
-              <p className="muted">Find a seating plan first, then print table cards or download the CSV here.</p>
-            )}
-          </section>
         )}
       </div>
     </Shell>

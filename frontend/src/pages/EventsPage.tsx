@@ -4,10 +4,13 @@ import { hasDeleteEvent } from "../api/client";
 import type { EventView } from "../api/types";
 import Icon from "../components/icons";
 import { formatDay, formatEpoch, isPast, maxEndDate, todayUtc } from "../lib/dates";
-import { getToken, listEvents, removeStoredEvent, setStoredEndDate, type StoredEvent } from "../lib/storage";
+import { reportRemoved } from "../lib/notice";
+import { navigate } from "../lib/router";
+import { getToken, removeStoredEvent, setStoredEndDate, type StoredEvent } from "../lib/storage";
+import { useStoredEvents } from "../lib/useStoredEvents";
 import "./EventsPage.css";
 
-type Info = { kind: "loading" } | { kind: "unavailable" } | { kind: "ready"; event: EventView };
+type Info = { kind: "loading" } | { kind: "unavailable" } | { kind: "network" } | { kind: "ready"; event: EventView };
 
 function createdText(iso: string): string {
   const d = new Date(iso);
@@ -27,21 +30,27 @@ function EventCard({
   busy,
   onDelete,
   onEndDate,
+  onGone,
 }: {
   stored: StoredEvent;
   busy: boolean;
   onDelete: (ev: StoredEvent) => void;
   /** Reports the event's end date (from the server or after a change) so the page can section it. */
   onEndDate: (eventId: string, endDate: string | null) => void;
+  /** The server no longer has this event (404, or 401 for a stored token); the page drops it. */
+  onGone: (eventId: string) => void;
 }) {
+  const [attempt, setAttempt] = useState(0);
   const [info, setInfo] = useState<Info>({ kind: "loading" });
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const onEndDateRef = useRef(onEndDate);
+  const onGoneRef = useRef(onGone);
   useEffect(() => {
     onEndDateRef.current = onEndDate;
+    onGoneRef.current = onGone;
   });
 
   useEffect(() => {
@@ -55,12 +64,17 @@ function EventCard({
         setInfo({ kind: "ready", event });
         if (event.endDate !== undefined) onEndDateRef.current(stored.eventId, event.endDate);
       },
-      () => !cancelled && setInfo({ kind: "unavailable" }),
+      (err: unknown) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && (err.status === 404 || err.status === 401)) onGoneRef.current(stored.eventId);
+        else if (err instanceof ApiError && err.status === 0) setInfo({ kind: "network" });
+        else setInfo({ kind: "unavailable" });
+      },
     );
     return () => {
       cancelled = true;
     };
-  }, [stored.eventId, onEndDateRef]);
+  }, [stored.eventId, attempt]);
 
   const event = info.kind === "ready" ? info.event : null;
   const endDate = event?.endDate !== undefined ? event.endDate : (stored.endDate ?? null);
@@ -92,6 +106,21 @@ function EventCard({
         <Icon name="users" />{" "}
         {info.kind === "loading" && "Loading…"}
         {info.kind === "unavailable" && "unavailable"}
+        {info.kind === "network" && (
+          <>
+            Couldn&apos;t reach the server —{" "}
+            <button
+              type="button"
+              className="ev-retry"
+              onClick={() => {
+                setInfo({ kind: "loading" });
+                setAttempt((n) => n + 1);
+              }}
+            >
+              retry
+            </button>
+          </>
+        )}
         {info.kind === "ready" && `${info.event.guests.length} guests · ${solveText(info.event)}`}
       </p>
       {endDate && (
@@ -165,13 +194,17 @@ function EventCard({
 }
 
 export default function EventsPage() {
-  const [events, setEvents] = useState<StoredEvent[]>(() => listEvents());
+  const events = useStoredEvents();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function onEndDate(eventId: string, endDate: string | null) {
     setStoredEndDate(eventId, endDate);
-    setEvents((list) => list.map((e) => (e.eventId === eventId && (e.endDate ?? null) !== endDate ? { ...e, endDate } : e)));
+  }
+
+  function onGone(eventId: string) {
+    removeStoredEvent(eventId);
+    reportRemoved(1);
   }
 
   async function onDelete(ev: StoredEvent) {
@@ -185,7 +218,6 @@ export default function EventsPage() {
     setBusy(ev.eventId);
     const drop = () => {
       removeStoredEvent(ev.eventId);
-      setEvents((list) => list.filter((e) => e.eventId !== ev.eventId));
     };
     try {
       await api.deleteEvent(ev.eventId, getToken(ev.eventId) ?? "");
@@ -201,7 +233,7 @@ export default function EventsPage() {
   const active = events.filter((e) => !isPast(e.endDate));
   const past = events.filter((e) => isPast(e.endDate));
   const card = (ev: StoredEvent) => (
-    <EventCard key={ev.eventId} stored={ev} busy={busy !== null} onDelete={(e) => void onDelete(e)} onEndDate={onEndDate} />
+    <EventCard key={ev.eventId} stored={ev} busy={busy !== null} onDelete={(e) => void onDelete(e)} onEndDate={onEndDate} onGone={onGone} />
   );
 
   return (
@@ -218,7 +250,21 @@ export default function EventsPage() {
         </p>
       )}
       {events.length === 0 ? (
-        <p className="muted">No events in this browser yet.</p>
+        <div className="ev-empty" data-testid="events-empty">
+          <span className="ev-empty-icon" aria-hidden="true">
+            <Icon name="calendar" />
+          </span>
+          <h3>No events yet</h3>
+          <p className="muted">Create an event to build a hall, add guests and get a seating plan.</p>
+          <div className="ev-empty-actions">
+            <a className="primary ev-empty-cta" href="#/new">
+              Create your first event
+            </a>
+            <button type="button" className="ev-empty-demo" onClick={() => navigate("#/new?demo=1")}>
+              Try the demo wedding
+            </button>
+          </div>
+        </div>
       ) : (
         <>
           <section className="ev-section" aria-labelledby="ev-active-heading" data-testid="events-active">

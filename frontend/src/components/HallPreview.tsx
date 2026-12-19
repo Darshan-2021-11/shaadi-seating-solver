@@ -26,14 +26,16 @@ export default function HallPreview({ tables, onToggleWarmth }: Props) {
     <ul className="hall-preview" aria-label="Hall preview">
       {tables.map((t) => {
         const id = "id" in t ? t.id : null;
-        const toggle = onToggleWarmth && id !== null && t.warmth !== "draughty";
+        const toggle = onToggleWarmth && id !== null;
         return (
           <li key={t.label} className={`table-tile warmth-${t.warmth}${t.accessible ? " tile-accessible" : ""}`}>
             {toggle ? (
               <button
                 type="button"
                 className="table-tile-btn"
-                aria-label={`Turn heater ${t.warmth === "warm" ? "off" : "on"} at ${t.label}`}
+                aria-label={
+                  t.warmth === "draughty" ? `Set ${t.label} to normal` : `Turn heater ${t.warmth === "warm" ? "off" : "on"} at ${t.label}`
+                }
                 onClick={() => onToggleWarmth(id)}
               >
                 <Icons t={t} />

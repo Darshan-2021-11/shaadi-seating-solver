@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
 import type { EventView, SolveMetrics, SolveView } from "../api/types";
 import ConstraintsPanel from "./ConstraintsPanel";
-import LateRsvpPanel from "./LateRsvpPanel";
+import GuestsSection from "./GuestsSection";
 import Scoreboard from "./Scoreboard";
 import SeatingChart from "./SeatingChart";
 
@@ -145,73 +145,102 @@ describe("pins", () => {
   });
 });
 
-describe("late RSVP", () => {
+describe("guests section: add and remove through rsvp", () => {
   beforeEach(() => {
     for (const f of Object.values(m)) f.mockReset();
   });
-  afterEach(() => cleanup());
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
 
-  it("adds and removes guests, shows removed rules, then re-seats with counts", async () => {
-    const withRule: EventView = {
-      ...event,
-      constraints: [{ id: "c9", kind: "APART", guestIds: ["g002", "g003"], createdAt: "x" }],
-    };
-    const prev = solve({ t01: ["g001", "g002"], t02: ["g003"] });
+  const withRule: EventView = {
+    ...event,
+    constraints: [{ id: "c9", kind: "APART", guestIds: ["g002", "g003"], createdAt: "x" }],
+  };
+
+  it("adds a guest from the Add guests form and reports it", async () => {
     m.rsvp.mockResolvedValue({
-      guestCount: 3,
+      guestCount: 4,
       summary: event.guestSummary,
       added: [{ id: "g004", name: "Meera Joshi", household: "Joshi", group: "Bride family", tags: [] }],
-      removed: ["g003"],
-      removedConstraints: ["c9"],
+      removed: [],
+      removedConstraints: [],
     });
-    const next = solve({ t01: ["g001", "g004"], t02: ["g002"] }, { guestsMoved: 1, guestsAdded: 1 }, "r2");
-    m.startSolve.mockResolvedValue(next);
     const onChanged = vi.fn();
-    const onSolveChange = vi.fn();
-    const onReseated = vi.fn();
-    render(
-      <LateRsvpPanel event={withRule} solve={prev} onChanged={onChanged} onSolveChange={onSolveChange} onReseated={onReseated} />,
-    );
-    expect(screen.getByRole("heading", { name: /RSVP'd late/ })).toBeInTheDocument();
+    render(<GuestsSection event={withRule} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add guests" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Meera Joshi" } });
     fireEvent.change(screen.getByLabelText("Household (family)"), { target: { value: "Joshi" } });
     fireEvent.change(screen.getByLabelText("Group"), { target: { value: "Bride family" } });
-    pick("Not coming", "Neel");
-    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
-    await waitFor(() => expect(screen.getByTestId("rsvp-result")).toHaveTextContent("1 added, 1 removed"));
-    expect(screen.getByTestId("rsvp-result")).toHaveTextContent("Keep apart: Ramesh Mama ↔ Neel Verma");
+    fireEvent.click(screen.getByRole("button", { name: "Add to guest list" }));
+    await waitFor(() => expect(screen.getByTestId("rsvp-result")).toHaveTextContent("1 added, 0 removed"));
     const call = m.rsvp.mock.calls[0];
-    expect(call[2].remove).toEqual(["g003"]);
+    expect(call[2].remove).toEqual([]);
     expect(call[2].add[0]).toMatchObject({ name: "Meera Joshi", household: "Joshi", group: "Bride family" });
     expect(onChanged).toHaveBeenCalled();
+  });
 
-    fireEvent.click(screen.getByRole("button", { name: "Re-seat with fewest moves" }));
-    await waitFor(() => expect(screen.getByTestId("reseat-result")).toHaveTextContent("1 guests moved, 1 added"));
-    expect(m.startSolve).toHaveBeenCalledWith("ev1", { keepSeatsFrom: "r1" });
-    const o = onReseated.mock.calls[0][0];
-    expect([...o.moved]).toEqual(["g002"]);
-    expect([...o.added]).toEqual(["g004"]);
+  it("removes one guest with a per-row Remove after confirming, and lists the rules removed with them", async () => {
+    m.rsvp.mockResolvedValue({
+      guestCount: 2,
+      summary: event.guestSummary,
+      added: [],
+      removed: ["g003"],
+      removedConstraints: ["c9"],
+    });
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+    const onChanged = vi.fn();
+    render(<GuestsSection event={withRule} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Neel Verma" }));
+    expect(confirm).toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByTestId("rsvp-result")).toHaveTextContent("0 added, 1 removed"));
+    expect(screen.getByTestId("rsvp-result")).toHaveTextContent("Keep apart: Ramesh Mama ↔ Neel Verma");
+    expect(m.rsvp.mock.calls[0][2]).toEqual({ add: [], remove: ["g003"] });
+    expect(onChanged).toHaveBeenCalled();
+  });
+
+  it("does nothing when the confirmation is declined", () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    render(<GuestsSection event={event} onChanged={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Neel Verma" }));
+    expect(m.rsvp).not.toHaveBeenCalled();
+  });
+
+  it("removes several guests with Remove selected", async () => {
+    m.rsvp.mockResolvedValue({ guestCount: 1, summary: event.guestSummary, added: [], removed: ["g002", "g003"], removedConstraints: [] });
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<GuestsSection event={event} onChanged={() => {}} />);
+    expect(screen.getByRole("button", { name: "Remove selected (0)" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Ramesh Mama" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Select Neel Verma" }));
+    fireEvent.click(screen.getByRole("button", { name: "Remove selected (2)" }));
+    await waitFor(() => expect(m.rsvp).toHaveBeenCalled());
+    expect(m.rsvp.mock.calls[0][2]).toEqual({ add: [], remove: ["g002", "g003"] });
+    await waitFor(() => expect(screen.getByTestId("rsvp-result")).toHaveTextContent("0 added, 2 removed"));
   });
 
   it("accepts pasted CSV rows", async () => {
     m.rsvp.mockResolvedValue({ guestCount: 5, summary: event.guestSummary, added: [], removed: [], removedConstraints: [] });
-    render(
-      <LateRsvpPanel event={event} solve={solve({ t01: ["g001"] })} onChanged={() => {}} onSolveChange={() => {}} onReseated={() => {}} />,
-    );
+    render(<GuestsSection event={event} onChanged={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Add guests" }));
     fireEvent.click(screen.getByRole("button", { name: "Paste CSV rows" }));
     fireEvent.change(screen.getByLabelText(/CSV rows/), {
       target: { value: "name,household,group,tags\nArun Joshi,Joshi,Bride family,elder\nMeera Joshi,Joshi,Bride family," },
     });
-    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to guest list" }));
     await waitFor(() => expect(m.rsvp).toHaveBeenCalled());
     const add = m.rsvp.mock.calls[0][2].add;
     expect(add).toHaveLength(2);
     expect(add[0]).toMatchObject({ name: "Arun Joshi", tags: ["elder"], elder: true });
   });
 
-  it("is hidden until a plan exists", () => {
-    render(<LateRsvpPanel event={event} solve={null} onChanged={() => {}} onSolveChange={() => {}} onReseated={() => {}} />);
-    expect(screen.queryByTestId("late-rsvp")).toBeNull();
+  it("shows a server error inline", async () => {
+    m.rsvp.mockRejectedValue(new Error("5 guests for 4 seats"));
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    render(<GuestsSection event={event} onChanged={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove Neel Verma" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("5 guests for 4 seats");
   });
 
   it("highlights moved and new chips in the seating plan", () => {

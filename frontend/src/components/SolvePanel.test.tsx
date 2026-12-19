@@ -90,7 +90,7 @@ describe("SolvePanel", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Find seating plan" }));
     });
-    expect(screen.getByText(/Finding the best seating plan… \d+s/)).toBeInTheDocument();
+    expect(screen.getByText(/Finding the best seating for your guests… \d+s/)).toBeInTheDocument();
     expect(screen.queryByText(/Step Functions/)).toBeNull();
     expect(screen.queryByRole("link", { name: "Open execution in AWS console" })).toBeNull();
   });

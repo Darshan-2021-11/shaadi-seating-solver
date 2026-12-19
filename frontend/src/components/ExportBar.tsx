@@ -1,3 +1,4 @@
+import type { ReactNode, Ref } from "react";
 import { createPortal } from "react-dom";
 import type { EventView, SolveView, TableView } from "../api/types";
 import { buildCsv, csvFilename, seatedRows, type Row } from "../lib/exportData";
@@ -71,17 +72,29 @@ function PrintSection({ event, rows }: { event: EventView; rows: Row[] }) {
   );
 }
 
-export default function ExportBar({ event, solve }: { event: EventView; solve: SolveView | null }) {
+export default function ExportBar({
+  event,
+  solve,
+  barRef,
+  children,
+}: {
+  event: EventView;
+  solve: SolveView | null;
+  barRef?: Ref<HTMLDivElement>;
+  /** Extra actions shown after Print, for example the Share link button on the Plan section. */
+  children?: ReactNode;
+}) {
   const rows = seatedRows(event, solve);
   if (rows.length === 0) return null;
   return (
-    <div className="export-bar" data-testid="export-bar">
+    <div className="export-bar" data-testid="export-bar" ref={barRef}>
       <button type="button" onClick={() => downloadCsv(event, solve)}>
         <Icon name="download" /> Download CSV
       </button>
       <button type="button" onClick={() => window.print()}>
         <Icon name="print" /> Print table cards
       </button>
+      {children}
       {createPortal(<PrintSection event={event} rows={rows} />, document.body)}
     </div>
   );

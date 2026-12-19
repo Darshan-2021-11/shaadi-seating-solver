@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ExportBar from "./ExportBar";
+import SharePopover from "./SharePopover";
 import { api, ApiError } from "../api";
 import type { EvaluateResponse, EventView, SolveView } from "../api/types";
 import { pinnedGuestIds } from "../lib/chart";
@@ -48,6 +50,7 @@ export default function PlanSection({
   const [pickFor, setPickFor] = useState<string | null>(null);
   const seq = useRef(0);
   const pickRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
   const done = solve?.status === "DONE" && solve.result !== null;
   const canEdit = typeof api.evaluatePlan === "function" && done;
@@ -269,6 +272,13 @@ export default function PlanSection({
             : undefined
         }
       />
+      {done && solve && (
+        <section className="card" data-testid="plan-actions" aria-label="Plan actions">
+          <ExportBar event={event} solve={solve} barRef={actionsRef}>
+            <SharePopover eventId={event.eventId} anchorRef={actionsRef} />
+          </ExportBar>
+        </section>
+      )}
     </>
   );
 }

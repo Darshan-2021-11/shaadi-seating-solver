@@ -52,7 +52,7 @@ const planned: EventView = { ...event, latestSolve: plan };
 const evalOk = { metrics: plan.result!.metrics, score: 9, violations: [] };
 
 function chip(name: string): HTMLElement {
-  return screen.getByText(name).closest("li") as HTMLElement;
+  return within(screen.getByTestId("seating-chart")).getByText(name).closest("li") as HTMLElement;
 }
 function card(label: string): HTMLElement {
   return screen.getByLabelText(`Table ${label}`);
@@ -107,7 +107,7 @@ describe("F6 edit seating", () => {
     expect(within(card("T1")).getByText("3/2")).toHaveClass("sc-table-count-over");
     await waitFor(() => expect(card("T1")).toHaveClass("sc-table-violation"));
     expect(screen.getByTestId("tile-broken")).toHaveTextContent("1");
-    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Manual edit");
+    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Your edited seating");
   });
 
   it("does not move pinned guests and shows a lock", async () => {
@@ -149,8 +149,8 @@ describe("F6 edit seating", () => {
       expect(m.startSolve).toHaveBeenCalledWith("evT26", { manualAssignment: { g001: "t01", g002: "t01", g003: "t03", g004: "t03" } }),
     );
     await waitFor(() => expect(screen.queryByRole("button", { name: "Save plan" })).toBeNull());
-    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Manual edit");
-    expect(screen.getByTestId("solve-panel")).toHaveTextContent("Manual edit");
+    expect(screen.getByTestId("tile-runs")).toHaveTextContent("Your edited seating");
+    expect(screen.getByTestId("solve-panel")).toHaveTextContent("Your edited seating");
     expect(screen.queryByText(/attempt 1/)).toBeNull();
     expect(within(card("T3")).getByText("Neel Verma")).toBeInTheDocument();
   });
@@ -179,8 +179,10 @@ describe("F4 share", () => {
   it("creates a link and copies <origin>/#/v/<id>?t=<token>", async () => {
     m.getEvent.mockResolvedValue(planned);
     m.shareEvent.mockResolvedValue({ viewToken: "VT123" });
-    render(<EventPage eventId="evT26" section="share" />);
-    expect(await screen.findByTestId("nav-share")).toHaveAttribute("aria-current", "page");
+    render(<EventPage eventId="evT26" section="plan" />);
+    expect(await screen.findByTestId("nav-plan")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByTestId("nav-share")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /Share link/ }));
     expect(screen.getByText(/Anyone with this link can view the seating plan, not edit it\. Creating a new link turns off the old one\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Create share link/ }));
     const link = `${window.location.origin}/#/v/evT26?t=VT123`;

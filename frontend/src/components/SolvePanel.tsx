@@ -112,7 +112,7 @@ export default function SolvePanel({
       {solve && running && !timedOut && (
         <p className="sp-status" aria-live="polite">
           <span className="sp-spinner" aria-hidden="true" />
-          {demo ? "Running 4 solvers in parallel on AWS Step Functions…" : "Finding the best seating plan…"}{" "}
+          {demo ? "Running 4 solvers in parallel on AWS Step Functions…" : "Finding the best seating for your guests…"}{" "}
           {seconds(solve.startedAt, now)}s
         </p>
       )}
@@ -126,12 +126,14 @@ export default function SolvePanel({
       {solve?.status === "DONE" && (
         <p className="sp-status sp-done">
           {isManual(solve) ? (
-            "Manual edit"
-          ) : (
+            demo ? "Manual edit" : "Your edited seating"
+          ) : demo ? (
             <>
               Done in {solve.finishedAt ? seconds(solve.startedAt, Date.parse(solve.finishedAt)) : 0}s · best of 4
-              runs{demo ? ` (seed ${solve.result?.bestSeed ?? "?"})` : ""}
+              runs{` (seed ${solve.result?.bestSeed ?? "?"})`}
             </>
+          ) : (
+            <>Here&apos;s the best seating we found in {solve.finishedAt ? seconds(solve.startedAt, Date.parse(solve.finishedAt)) : 0}s</>
           )}
         </p>
       )}

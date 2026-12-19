@@ -30,25 +30,60 @@ function filterBuckets(buckets: Bucket[], query: string): Bucket[] {
   return buckets.filter((b) => b.name.toLowerCase().includes(q) || b.members.some((m) => m.name.toLowerCase().includes(q)));
 }
 
-function GuestTable({ guests }: { guests: GuestView[] }) {
+function GuestTable({
+  guests,
+  removal,
+}: {
+  guests: GuestView[];
+  removal?: { selected: Set<string>; toggle: (id: string) => void; toggleAll: (ids: string[], on: boolean) => void; remove: (ids: string[]) => void; busy: boolean };
+}) {
+  const allOn = removal !== undefined && guests.length > 0 && guests.every((g) => removal.selected.has(g.id));
   return (
     <div className="gi-table-wrap">
       <table>
         <thead>
           <tr>
+            {removal && (
+              <th>
+                <input
+                  type="checkbox"
+                  aria-label="Select all shown guests"
+                  checked={allOn}
+                  onChange={(e) => removal.toggleAll(guests.map((g) => g.id), e.target.checked)}
+                />
+              </th>
+            )}
             <th>Name</th>
             <th>Household</th>
             <th>Group</th>
             <th>Tags</th>
+            {removal && <th aria-label="Actions" />}
           </tr>
         </thead>
         <tbody>
           {guests.map((g) => (
             <tr key={g.id}>
+              {removal && (
+                <td>
+                  <input
+                    type="checkbox"
+                    aria-label={`Select ${g.name}`}
+                    checked={removal.selected.has(g.id)}
+                    onChange={() => removal.toggle(g.id)}
+                  />
+                </td>
+              )}
               <td>{g.name}</td>
               <td>{g.household ?? ""}</td>
               <td>{g.group ?? ""}</td>
               <td>{g.tags.join(", ")}</td>
+              {removal && (
+                <td>
+                  <button type="button" className="gt-remove" disabled={removal.busy} aria-label={`Remove ${g.name}`} onClick={() => removal.remove([g.id])}>
+                    <Icon name="trash" /> Remove
+                  </button>
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
@@ -83,7 +118,19 @@ function BucketList({ buckets, noun, empty }: { buckets: Bucket[]; noun: "member
 }
 
 /** Step 2 summary as a tablist: All guests, households, groups, elders, wheelchair users. One search covers every tab. */
-export default function GuestTabs({ guests, summary }: { guests: GuestView[]; summary: GuestSummary }) {
+export default function GuestTabs({
+  guests,
+  summary,
+  onRemove,
+  busy = false,
+}: {
+  guests: GuestView[];
+  summary: GuestSummary;
+  /** When given, rows get a checkbox and Remove, and "Remove selected" appears. The caller confirms and sends the call. */
+  onRemove?: (ids: string[]) => void;
+  busy?: boolean;
+}) {
+  const [selected, setSelected] = useState<Set<string>>(new Set());
   const uid = useId();
   const [tab, setTab] = useState<TabId>("all");
   const [query, setQuery] = useState("");
@@ -100,6 +147,33 @@ export default function GuestTabs({ guests, summary }: { guests: GuestView[]; su
   ];
 
   if (guests.length === 0) return null;
+
+  // Ids that left the list (removed) drop out of the selection.
+  const live = new Set(guests.map((g) => g.id));
+  const picked = [...selected].filter((id) => live.has(id));
+  const removal = onRemove
+    ? {
+        selected,
+        busy,
+        toggle: (id: string) =>
+          setSelected((cur) => {
+            const next = new Set(cur);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+          }),
+        toggleAll: (ids: string[], on: boolean) =>
+          setSelected((cur) => {
+            const next = new Set(cur);
+            for (const id of ids) {
+              if (on) next.add(id);
+              else next.delete(id);
+            }
+            return next;
+          }),
+        remove: (ids: string[]) => onRemove(ids),
+      }
+    : undefined;
 
   const base =
     tab === "elders"
@@ -166,13 +240,20 @@ export default function GuestTabs({ guests, summary }: { guests: GuestView[]; su
       <p className="muted" aria-live="polite" data-testid="guest-search-count">
         {count}
       </p>
+      {removal && (
+        <div className="gt-bulk">
+          <button type="button" disabled={busy || picked.length === 0} onClick={() => removal.remove(picked)}>
+            <Icon name="trash" /> {`Remove selected (${picked.length})`}
+          </button>
+        </div>
+      )}
       <div role="tabpanel" id={panelId} aria-labelledby={`${uid}-tab-${tab}`} className="gi-list">
         {tab === "households" ? (
           <BucketList buckets={shownHouseholds} noun="member" empty="No household matches." />
         ) : tab === "groups" ? (
           <BucketList buckets={shownGroups} noun="member" empty="No group matches." />
         ) : (
-          <GuestTable guests={shownGuests} />
+          <GuestTable guests={shownGuests} removal={removal} />
         )}
       </div>
     </div>

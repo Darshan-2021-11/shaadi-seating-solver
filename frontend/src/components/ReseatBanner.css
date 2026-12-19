@@ -12,6 +12,22 @@
   box-shadow: 6px 6px 0 var(--blue);
 }
 
+.rb-toast {
+  position: fixed;
+  top: var(--space-3);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 2 * var(--space-3)));
+  box-sizing: border-box;
+  z-index: 60;
+}
+
+.rb-inline {
+  position: static;
+  box-shadow: none;
+  margin-bottom: var(--space-3);
+}
+
 .rb-icon {
   flex: none;
   width: 22px;

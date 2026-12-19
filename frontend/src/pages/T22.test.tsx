@@ -52,11 +52,12 @@ describe("re-seat needed banner", () => {
     return view;
   }
 
-  // The sections render one at a time: add the guest on Late RSVP, then return to the Plan section.
+  // The sections render one at a time: add the guest in the Guests section, then return to the Plan section.
   async function addLateGuest(view: Awaited<ReturnType<typeof openEvent>>) {
-    view.rerender(<EventPage eventId="evT22" section="rsvp" />);
+    view.rerender(<EventPage eventId="evT22" section="guests" />);
+    fireEvent.click(screen.getByRole("button", { name: "Add guests" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Meera Joshi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to guest list" }));
     await screen.findByTestId("reseat-banner");
     view.rerender(<EventPage eventId="evT22" section="plan" />);
   }
@@ -68,11 +69,11 @@ describe("re-seat needed banner", () => {
 
     await addLateGuest(view);
     const banner = screen.getByTestId("reseat-banner");
-    expect(banner).toHaveTextContent("Guest list or rules changed since this plan. Re-seat to update.");
+    expect(banner).toHaveTextContent("Your hall, guests or rules changed after this seating was made. Recalculate to update it.");
     expect(screen.getByTestId("out-of-date")).toHaveTextContent("Out of date");
 
     m.startSolve.mockResolvedValue(plan2);
-    fireEvent.click(within(banner).getByRole("button", { name: "Re-seat with fewest moves" }));
+    fireEvent.click(within(banner).getByRole("button", { name: "Recalculate (keep most seats)" }));
     await waitFor(() => expect(screen.queryByTestId("reseat-banner")).toBeNull());
     expect(m.startSolve).toHaveBeenCalledWith("evT22", { keepSeatsFrom: "r1" });
     expect(screen.queryByTestId("out-of-date")).toBeNull();
@@ -82,7 +83,7 @@ describe("re-seat needed banner", () => {
     const view = await openEvent();
     await addLateGuest(view);
     m.startSolve.mockResolvedValue(plan2);
-    fireEvent.click(within(screen.getByTestId("reseat-banner")).getByRole("button", { name: "Full re-solve" }));
+    fireEvent.click(within(screen.getByTestId("reseat-banner")).getByRole("button", { name: "Start fresh" }));
     await waitFor(() => expect(screen.queryByTestId("reseat-banner")).toBeNull());
     expect(m.startSolve).toHaveBeenCalledWith("evT22", undefined);
   });
@@ -103,7 +104,7 @@ describe("F7 end date on the Create page", () => {
       editToken: "tok",
       event: { ...t22Event, eventId: "evNew", endDate: "2027-01-05" },
     });
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     const input = screen.getByLabelText(/Event ends on/) as HTMLInputElement;
     expect(input.type).toBe("date");
     expect(input.min).toBe(todayUtc());
@@ -119,14 +120,14 @@ describe("F7 end date on the Create page", () => {
 
   it("omits endDate when left empty", async () => {
     m.createEvent.mockResolvedValue({ eventId: "evNew", editToken: "tok", event: { ...t22Event, eventId: "evNew" } });
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     fireEvent.click(screen.getByRole("button", { name: "Create event" }));
     await waitFor(() => expect(m.createEvent).toHaveBeenCalled());
     expect(m.createEvent.mock.calls[0][0]).not.toHaveProperty("endDate");
   });
 
   it("blocks a past date", () => {
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     fireEvent.change(screen.getByLabelText(/Event ends on/), { target: { value: "2020-01-01" } });
     expect(screen.getByRole("button", { name: "Create event" })).toBeDisabled();
   });

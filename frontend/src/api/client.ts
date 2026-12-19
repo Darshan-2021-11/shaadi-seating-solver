@@ -7,6 +7,7 @@ import type {
   CreateEventResponse,
   EvaluateResponse,
   EventView,
+  HallTableInput,
   ImportGuestsResponse,
   ParseRulesResponse,
   ReadAuth,
@@ -15,6 +16,7 @@ import type {
   ShareResponse,
   StartSolveOptions,
   SolveView,
+  Warmth,
 } from "./types";
 import { normalizeSolve } from "../lib/plan";
 
@@ -65,7 +67,7 @@ export function createHttpClient(
   onActivity: (e: ActivityEntry) => void,
 ): ApiClient & ConstraintDeleter & EventDeleter {
   async function call<T>(
-    method: "GET" | "POST" | "PATCH" | "DELETE",
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     eventId: string | null,
     body?: unknown,
@@ -181,7 +183,7 @@ export function createHttpClient(
       call<ShareResponse>("POST", `/events/${enc(eventId)}/share`, eventId, {}, token),
     evaluatePlan: (eventId: string, token: string, assignment: Record<string, string>) =>
       call<EvaluateResponse>("POST", `/events/${enc(eventId)}/evaluate`, eventId, { assignment }, token),
-    setTableWarmth: async (eventId: string, tableId: string, warmth: "warm" | "neutral") =>
+    setTableWarmth: async (eventId: string, tableId: string, warmth: Warmth) =>
       (
         await call<{ event: EventView }>(
           "POST",
@@ -190,6 +192,8 @@ export function createHttpClient(
           { warmth },
         )
       ).event,
+    updateTables: async (eventId: string, token: string, tables: HallTableInput[]) =>
+      (await call<{ event: EventView }>("PUT", `/events/${enc(eventId)}/tables`, eventId, { tables }, token)).event,
     setEndDate: async (eventId: string, token: string, endDate: string) =>
       (await call<{ event: EventView }>("PATCH", `/events/${enc(eventId)}`, eventId, { endDate }, token)).event,
     deleteEvent: (eventId: string, token: string) =>
