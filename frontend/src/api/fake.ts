@@ -18,7 +18,9 @@ import type {
   GuestView,
   GuestRow,
   ImportGuestsResponse,
+  ParseRulesResponse,
   PinConstraintRequest,
+  RuleProposal,
   RsvpRequest,
   RsvpResponse,
   StartSolveOptions,
@@ -228,6 +230,67 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
   };
 }
 
+/** Small deterministic stand-in for the Bedrock parser (demo only; the real one is the T17a Lambda). */
+function parseRulesLocally(event: EventView, text: string): ParseRulesResponse {
+  const proposals: RuleProposal[] = [];
+  const unmatched: string[] = [];
+  const words = (s: string): string[] => s.toLowerCase().replace(/['’]s\b/g, "").match(/[a-z0-9]+/g) ?? [];
+  const resolve = (part: string): GuestView | null => {
+    const low = part.toLowerCase();
+    const full = event.guests
+      .filter((g) => low.includes(g.name.toLowerCase()))
+      .sort((a, b) => b.name.length - a.name.length)[0];
+    if (full) return full;
+    for (const w of words(part)) {
+      if (w.length < 3) continue;
+      const hits = event.guests.filter((g) => words(g.name).includes(w));
+      if (hits.length === 1) return hits[0];
+    }
+    return null;
+  };
+  const NEG = /\b(apart from|away from|not together with|not together|not with|separate from|apart)\b/i;
+  const POS = /\b(together with|same table as|same table with|same table|together|with)\b/i;
+  for (const raw of text.split(/[.;\n]+/)) {
+    const sentence = raw.trim();
+    if (!sentence) continue;
+    const pin = /\b(?:at|to)\s+(?:table\s*)?T?(\d+)\b|\btable\s*T?(\d+)\b/i.exec(sentence);
+    if (pin) {
+      const n = pin[1] ?? pin[2];
+      const table =
+        event.tables.find((t) => t.label.toLowerCase() === `t${n}`) ?? event.tables.find((t) => t.label === n);
+      const guest = resolve(sentence.slice(0, pin.index));
+      if (table && guest) {
+        proposals.push({
+          kind: "PIN",
+          guestIds: [guest.id],
+          tableId: table.id,
+          summary: `Pin: ${guest.name} to table ${table.label}`,
+        });
+      } else unmatched.push(sentence);
+      continue;
+    }
+    const neg = NEG.exec(sentence);
+    const m = neg ?? POS.exec(sentence);
+    if (!m) {
+      unmatched.push(sentence);
+      continue;
+    }
+    const a = resolve(sentence.slice(0, m.index));
+    const b = resolve(sentence.slice(m.index + m[0].length));
+    if (!a || !b || a.id === b.id) {
+      unmatched.push(sentence);
+      continue;
+    }
+    proposals.push({
+      kind: neg ? "APART" : "TOGETHER",
+      guestIds: [a.id, b.id],
+      tableId: null,
+      summary: `${neg ? "Keep apart" : "Keep together"}: ${a.name} and ${b.name}`,
+    });
+  }
+  return { proposals, unmatched };
+}
+
 export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiClient & ConstraintDeleter & EventDeleter {
   const store = new Map<string, FakeEvent>();
   let requestCount = 0;
@@ -352,6 +415,17 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         };
         event.constraints.push(constraint);
         return constraint;
+      });
+    },
+
+    parseRules(eventId: string, token: string, text: string): Promise<ParseRulesResponse> {
+      void token;
+      return run("POST", `/events/${enc(eventId)}/constraints/parse`, 200, () => {
+        const { event } = load(eventId);
+        if (typeof text !== "string" || text.trim().length < 1 || text.length > 500) {
+          throw new ApiError("INVALID_TEXT", "text must be 1-500 characters", 422);
+        }
+        return parseRulesLocally(event, text);
       });
     },
 

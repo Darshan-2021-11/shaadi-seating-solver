@@ -5,6 +5,7 @@ import Icon from "./icons";
 import type { ConstraintKind, EventView } from "../api/types";
 import { getToken } from "../lib/storage";
 import GuestPicker from "./GuestPicker";
+import RulesInWords from "./RulesInWords";
 import "./ConstraintsPanel.css";
 
 export default function ConstraintsPanel({ event, onChanged }: { event: EventView; onChanged: () => void }) {
@@ -89,6 +90,7 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
   return (
     <section className="card" data-testid="constraints-panel">
       <h2>Step 3 · Rules</h2>
+      <RulesInWords event={event} onChanged={onChanged} />
       <div className="cp-form">
         <GuestPicker label={isPin ? "Guest" : "Guest A"} guests={sorted} value={a} onChange={setA} disabled={sending} />
         {isPin ? (

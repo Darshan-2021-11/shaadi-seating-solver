@@ -7,6 +7,7 @@ import type {
   CreateEventResponse,
   EventView,
   ImportGuestsResponse,
+  ParseRulesResponse,
   RsvpRequest,
   RsvpResponse,
   StartSolveOptions,
@@ -130,6 +131,8 @@ export function createHttpClient(
           token,
         )
       ).constraint,
+    parseRules: (eventId: string, token: string, text: string) =>
+      call<ParseRulesResponse>("POST", `/events/${enc(eventId)}/constraints/parse`, eventId, { text }, token),
     rsvp: (eventId: string, token: string, req: RsvpRequest) =>
       call<RsvpResponse>("POST", `/events/${enc(eventId)}/guests/rsvp`, eventId, req, token),
     getSolve: async (eventId: string, runId: string) =>

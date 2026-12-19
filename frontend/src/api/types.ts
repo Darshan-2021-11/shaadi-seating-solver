@@ -24,6 +24,9 @@ export interface GuestRow { name: string; household?: string; group?: string; ta
 export interface RsvpRequest { add: GuestRow[]; remove: string[]; }
 export interface RsvpResponse { guestCount: number; summary: GuestSummary; added: GuestView[]; removed: string[]; removedConstraints: string[]; }
 export interface StartSolveOptions { keepSeatsFrom?: string; }
+/** F1 (T17a): POST /events/{eventId}/constraints/parse. Nothing is saved. */
+export interface RuleProposal { kind: ConstraintKind; guestIds: string[]; tableId: string | null; summary: string; }
+export interface ParseRulesResponse { proposals: RuleProposal[]; unmatched: string[]; }
 export interface ActivityEntry { at: string; method: string; path: string; status: number; ms: number; requestId: string | null; }
 export interface ApiClient {
   createEvent(req: CreateEventRequest): Promise<CreateEventResponse>;
@@ -37,5 +40,7 @@ export interface ApiClient {
   pinGuest?(eventId: string, token: string, guestId: string, tableId: string): Promise<ConstraintView>;
   /** F3 (T18a): POST /events/{eventId}/guests/rsvp. */
   rsvp?(eventId: string, token: string, req: RsvpRequest): Promise<RsvpResponse>;
+  /** F1 (T17a): plain-English rules. */
+  parseRules?(eventId: string, token: string, text: string): Promise<ParseRulesResponse>;
   setTableWarmth?(eventId: string, tableId: string, warmth: "warm" | "neutral"): Promise<EventView>;
 }
