@@ -34,6 +34,16 @@ export class ApiError extends Error {
 
 const enc = encodeURIComponent;
 
+/** T33: a request that has not finished after this long is aborted, so no page waits forever on a stalled connection. */
+export const REQUEST_TIMEOUT_MS = 15_000;
+/** Idempotent GETs use a shorter per-attempt timeout and are retried on stalls (never on HTTP responses). */
+export const GET_TIMEOUT_MS = 8_000;
+export const GET_RETRY_BACKOFF_MS = [500, 1_000];
+
+export function isTimeout(err: unknown): boolean {
+  return err instanceof ApiError && err.code === "TIMEOUT";
+}
+
 /** Extra write added by the 2026-12-19T16:35Z change (DELETE /events/{eventId}/constraints/{constraintId}).
  * Kept outside the ApiClient contract of ARCHITECTURE §6.1; check support with hasDeleteConstraint. */
 export interface DeleteConstraintResponse {
@@ -74,6 +84,27 @@ export function createHttpClient(
     tokenOverride?: string,
     viewToken?: string,
   ): Promise<T> {
+    if (method !== "GET") return callOnce<T>(method, path, eventId, REQUEST_TIMEOUT_MS, body, tokenOverride, viewToken);
+    for (let i = 0; ; i++) {
+      try {
+        return await callOnce<T>(method, path, eventId, GET_TIMEOUT_MS, body, tokenOverride, viewToken);
+      } catch (err) {
+        // Only transport failures (status 0) are retried; any HTTP response is final.
+        if (!(err instanceof ApiError && err.status === 0) || i >= GET_RETRY_BACKOFF_MS.length) throw err;
+        await new Promise((r) => setTimeout(r, GET_RETRY_BACKOFF_MS[i]));
+      }
+    }
+  }
+
+  async function callOnce<T>(
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+    path: string,
+    eventId: string | null,
+    timeoutMs: number,
+    body?: unknown,
+    tokenOverride?: string,
+    viewToken?: string,
+  ): Promise<T> {
     const headers: Record<string, string> = { "content-type": "application/json" };
     if (viewToken) headers["x-view-token"] = viewToken;
     else if (eventId !== null) {
@@ -83,21 +114,32 @@ export function createHttpClient(
     const at = new Date().toISOString();
     const t0 = performance.now();
     let res: Response;
+    const ctrl = new AbortController();
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      ctrl.abort();
+    }, timeoutMs);
+    let data: unknown;
     try {
       res = await fetch(baseUrl + path, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
+        signal: ctrl.signal,
       });
+      try {
+        data = await res.json();
+      } catch (e) {
+        if (timedOut) throw e;
+        data = null;
+      }
     } catch {
       onActivity({ at, method, path, status: 0, ms: Math.round(performance.now() - t0), requestId: null });
+      if (timedOut) throw new ApiError("TIMEOUT", "The server took too long to respond", 0);
       throw new ApiError("NETWORK", "Could not reach the API", 0);
-    }
-    let data: unknown;
-    try {
-      data = await res.json();
-    } catch {
-      data = null;
+    } finally {
+      clearTimeout(timer);
     }
     const ms = Math.round(performance.now() - t0);
     onActivity({ at, method, path, status: res.status, ms, requestId: res.headers.get("apigw-requestid") });
