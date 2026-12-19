@@ -11,7 +11,7 @@ def handler(event, context):
     problem = get_repo().load_problem(event_id)
     if problem is None:
         raise RuntimeError("Event not found")
-    keep, previous = previous_plan(get_repo(), event_id)
+    keep, previous = previous_plan(get_repo(), event_id, event.get("runId"))
     sol = solve(
         problem, seed=int(event["seed"]), iterations=int(event["iterations"]), previous=previous
     )

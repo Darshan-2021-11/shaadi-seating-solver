@@ -109,6 +109,21 @@ def require_token(event: dict, meta: dict) -> None:
         raise ApiError(401, "UNAUTHORIZED", "Missing or invalid edit token")
 
 
+def require_read_access(event: dict, meta: dict) -> None:
+    """Read routes (R2 F4): the edit token or the read-only x-view-token."""
+    headers = event.get("headers") or {}
+    token = headers.get("x-view-token")
+    stored = meta.get("viewTokenHash")
+    if (
+        isinstance(token, str)
+        and token
+        and isinstance(stored, str)
+        and hmac.compare_digest(hash_token(token), stored)
+    ):
+        return
+    require_token(event, meta)
+
+
 def expires_at(days: int = 30) -> int:
     return int(time.time()) + days * 86400
 

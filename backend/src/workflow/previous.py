@@ -1,9 +1,8 @@
 """keepSeatsFrom lookup for the solve workflow (R2 F3).
 
-start_solve stores `keepSeatsFrom` on the new SOLVE item. The Map state passes workers only
-eventId, seed and iterations (ARCHITECTURE.md §7.1), so a worker reads the event's newest
-RUNNING SOLVE item, which is the run it belongs to unless a second solve of the same event is
-running at the same time (the UI allows one at a time).
+start_solve stores `keepSeatsFrom` on the new SOLVE item. The Map ItemSelector passes each worker
+its runId, so it reads its own run. Only when runId is missing (old executions) does it fall back
+to the event's newest RUNNING SOLVE item.
 """
 
 

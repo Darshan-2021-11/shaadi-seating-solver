@@ -15,7 +15,7 @@
       "Type": "Map",
       "ItemsPath": "$.seeds",
       "MaxConcurrency": 4,
-      "ItemSelector": { "eventId.$": "$.eventId", "iterations.$": "$.iterations", "seed.$": "$$.Map.Item.Value" },
+      "ItemSelector": { "eventId.$": "$.eventId", "runId.$": "$.runId", "iterations.$": "$.iterations", "seed.$": "$$.Map.Item.Value" },
       "ItemProcessor": {
         "ProcessorConfig": { "Mode": "INLINE" },
         "StartAt": "SolveOneSeed",

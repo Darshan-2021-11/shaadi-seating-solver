@@ -385,9 +385,12 @@ def run_pipeline(repo, sfn, event_id, auth, body):
     assert status == 202, resp
     execution_input = json.loads(sfn.calls[-1]["input"])
     prepared = prepare.handler(execution_input, None)
+    run_id0 = execution_input["runId"]
     candidates = [
         solve_worker.handler(
-            {"eventId": event_id, "seed": s, "iterations": prepared["iterations"]}, None
+            {"eventId": event_id, "runId": run_id0, "seed": s,
+             "iterations": prepared["iterations"]},
+            None
         )
         for s in prepared["seeds"]
     ]

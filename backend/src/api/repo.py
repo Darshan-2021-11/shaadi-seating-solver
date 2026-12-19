@@ -284,6 +284,33 @@ class Repo:
                 return None
             kwargs["ExclusiveStartKey"] = lek
 
+    # AP7 variant (R2 F4): newest DONE or RUNNING solve
+    def get_latest_live_solve(self, event_id: str) -> dict | None:
+        kwargs = {
+            "KeyConditionExpression": Key("PK").eq(event_pk(event_id))
+            & Key("SK").begins_with("SOLVE#"),
+            "ScanIndexForward": False,
+        }
+        while True:
+            resp = self.table.query(**kwargs)
+            for item in resp.get("Items", []):
+                if item.get("status") in ("DONE", "RUNNING"):
+                    return item
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                return None
+            kwargs["ExclusiveStartKey"] = lek
+
+    # AP14 (R2 F4): replace the read-only token hash on META
+    def set_view_token_hash(self, event_id: str, token_hash: str) -> None:
+        _conditional(
+            self.table.update_item,
+            Key={"PK": event_pk(event_id), "SK": "META"},
+            UpdateExpression="SET viewTokenHash = :h",
+            ConditionExpression="attribute_exists(PK)",
+            ExpressionAttributeValues={":h": token_hash},
+        )
+
     def load_problem(self, event_id: str) -> Problem | None:
         meta, guests_item, constraint_items = self.get_event_items(event_id)
         return problem_from_items(meta, guests_item, constraint_items)

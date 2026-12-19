@@ -120,6 +120,21 @@ class FakeRepo:
                 return self._get(pk, sk)
         return None
 
+    def get_latest_live_solve(self, event_id: str) -> dict | None:
+        pk = event_pk(event_id)
+        sks = sorted((sk for (p, sk) in self.items if p == pk and sk.startswith("SOLVE#")),
+                     reverse=True)
+        for sk in sks:
+            if self.items[(pk, sk)].get("status") in ("DONE", "RUNNING"):
+                return self._get(pk, sk)
+        return None
+
+    def set_view_token_hash(self, event_id: str, token_hash: str) -> None:
+        item = self.items.get((event_pk(event_id), "META"))
+        if item is None:
+            raise ConditionalCheckFailed("event does not exist")
+        item["viewTokenHash"] = token_hash
+
     def load_problem(self, event_id: str):
         return problem_from_items(*self.get_event_items(event_id))
 
