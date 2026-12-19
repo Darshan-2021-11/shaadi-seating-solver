@@ -1,12 +1,46 @@
 import type { EventView, SolveView } from "../api/types";
+import "./Scoreboard.css";
 
-// Stub: a T04 task builds this panel. Props are fixed by ARCHITECTURE.md §6.1.
 export default function Scoreboard({ solve }: { event: EventView; solve: SolveView | null }) {
-  if (solve?.status !== "DONE") return null;
+  if (solve?.status !== "DONE" || !solve.result) return null;
+  const { hardViolations, metrics: m, candidates, bestSeed } = solve.result;
+
   return (
-    <section className="card" data-testid="scoreboard">
-      <h2>Scoreboard</h2>
-      <p className="muted">Not built yet</p>
+    <section className="card scoreboard" data-testid="scoreboard" aria-labelledby="scoreboard-heading">
+      <h2 id="scoreboard-heading">Scoreboard</h2>
+      <div className="sb-tiles">
+        <div className={hardViolations === 0 ? "sb-tile sb-ok" : "sb-tile sb-bad"} data-testid="tile-broken">
+          <span className="sb-label">Broken hard rules</span>
+          <span className="sb-value">{hardViolations}</span>
+        </div>
+        <div className="sb-tile" data-testid="tile-elders">
+          <span className="sb-label">Elders at warm tables</span>
+          <span className="sb-value">{`${m.eldersAtWarm}/${m.eldersTotal}`}</span>
+        </div>
+        <div className="sb-tile" data-testid="tile-group">
+          <span className="sb-label">Guests sitting with their group</span>
+          <span className="sb-value">{`${m.withGroupmatePct}%`}</span>
+        </div>
+        <div className="sb-tile" data-testid="tile-rules">
+          <span className="sb-label">Your rules kept</span>
+          <span className="sb-value">
+            {`${m.apartSatisfied + m.togetherSatisfied}/${m.apartTotal + m.togetherTotal}`}
+          </span>
+        </div>
+        <div className="sb-tile sb-runs" data-testid="tile-runs">
+          <span className="sb-label">Solver runs</span>
+          <ul>
+            {candidates.map((c) => (
+              <li key={c.seed} className={c.seed === bestSeed ? "sb-best" : undefined}>
+                {`seed ${c.seed}: ${c.score}`}
+                {c.hardViolations > 0 && ` · ${c.hardViolations} broken`}
+                {c.seed === bestSeed && " ★ best"}
+              </li>
+            ))}
+          </ul>
+          <span className="sb-caption">Best of 4 parallel runs on AWS Step Functions + Lambda</span>
+        </div>
+      </div>
     </section>
   );
 }
