@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import ConstraintsPanel from "../components/ConstraintsPanel";
+import ExportBar from "../components/ExportBar";
 import GuestImportPanel from "../components/GuestImportPanel";
 import GuestSearch from "../components/GuestSearch";
 import HallPreview from "../components/HallPreview";
@@ -165,6 +166,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
       )}
       <Scoreboard event={event} solve={solve} />
       <SeatingChart event={event} solve={solve} />
+      <ExportBar event={event} solve={solve} />
       {deleteError && (
         <p className="form-error" role="alert">
           {deleteError}
