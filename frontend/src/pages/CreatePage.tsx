@@ -11,7 +11,8 @@ import {
   type HallForm,
 } from "../lib/hall";
 import { navigate } from "../lib/router";
-import { setToken } from "../lib/storage";
+import { addStoredEvent, setToken } from "../lib/storage";
+import MyEvents from "../components/MyEvents";
 
 type ChipKind = "warm" | "draughty" | "accessible";
 
@@ -54,6 +55,7 @@ export default function CreatePage() {
     try {
       const res = await api.createEvent({ name: form.name.trim(), tables });
       setToken(res.eventId, res.editToken);
+      addStoredEvent({ eventId: res.eventId, name: res.event?.name ?? form.name.trim(), createdAt: res.event?.createdAt ?? new Date().toISOString() });
       navigate(`#/e/${encodeURIComponent(res.eventId)}`);
     } catch (err) {
       setApiError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
@@ -62,6 +64,8 @@ export default function CreatePage() {
   }
 
   return (
+    <>
+    <MyEvents />
     <form className="card create-page" onSubmit={onSubmit} aria-labelledby="create-heading">
       <h2 id="create-heading">Step 1 · Hall</h2>
       <div className="field-row">
@@ -136,5 +140,6 @@ export default function CreatePage() {
         </button>
       </div>
     </form>
+    </>
   );
 }

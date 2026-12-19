@@ -15,3 +15,53 @@ export function setToken(eventId: string, token: string): void {
     // Storage unavailable (private mode or blocked); the token is lost for this browser.
   }
 }
+
+const INDEX_KEY = "shaadi.events";
+
+export interface StoredEvent {
+  eventId: string;
+  name: string;
+  createdAt: string;
+}
+
+/** Events this browser created (per-browser only; there is no list-all API). Newest first. */
+export function listEvents(): StoredEvent[] {
+  try {
+    const raw = window.localStorage.getItem(INDEX_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (e): e is StoredEvent =>
+        typeof e === "object" &&
+        e !== null &&
+        typeof (e as StoredEvent).eventId === "string" &&
+        typeof (e as StoredEvent).name === "string" &&
+        typeof (e as StoredEvent).createdAt === "string",
+    );
+  } catch {
+    return [];
+  }
+}
+
+function writeEvents(list: StoredEvent[]): void {
+  try {
+    window.localStorage.setItem(INDEX_KEY, JSON.stringify(list));
+  } catch {
+    // Storage unavailable; the list is not kept.
+  }
+}
+
+export function addStoredEvent(entry: StoredEvent): void {
+  writeEvents([entry, ...listEvents().filter((e) => e.eventId !== entry.eventId)]);
+}
+
+/** Removes the event from the index and drops its edit token. */
+export function removeStoredEvent(eventId: string): void {
+  writeEvents(listEvents().filter((e) => e.eventId !== eventId));
+  try {
+    window.localStorage.removeItem(key(eventId));
+  } catch {
+    // Storage unavailable.
+  }
+}

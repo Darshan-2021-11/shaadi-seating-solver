@@ -1,5 +1,11 @@
 // FAKE API: in-memory store for local UI development only (VITE_USE_FAKE_API=1). Never deployed.
-import { ApiError, type ConstraintDeleter, type DeleteConstraintResponse } from "./client";
+import {
+  ApiError,
+  type ConstraintDeleter,
+  type DeleteConstraintResponse,
+  type DeleteEventResponse,
+  type EventDeleter,
+} from "./client";
 import type {
   ActivityEntry,
   AddConstraintRequest,
@@ -176,7 +182,7 @@ function solveSimply(event: EventView): SolveResult {
   };
 }
 
-export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiClient & ConstraintDeleter {
+export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiClient & ConstraintDeleter & EventDeleter {
   const store = new Map<string, FakeEvent>();
   let requestCount = 0;
 
@@ -300,6 +306,15 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         };
         event.constraints.push(constraint);
         return constraint;
+      });
+    },
+
+    deleteEvent(eventId: string, token: string): Promise<DeleteEventResponse> {
+      void token;
+      return run("DELETE", `/events/${enc(eventId)}`, 200, () => {
+        load(eventId);
+        store.delete(eventId);
+        return { deleted: eventId };
       });
     },
 
