@@ -17,6 +17,8 @@ from pathlib import Path
 
 import boto3
 
+from _http import urlopen_retry
+
 FIXTURES = Path(__file__).resolve().parent.parent / "demo" / "fixtures"
 HALL = FIXTURES / "hall-demo.json"
 CSV = FIXTURES / "sharma-verma-wedding.csv"
@@ -30,7 +32,6 @@ FAMILY = [
      "elder": True},
 ]
 SOLVE_TIMEOUT_S = 180
-CONNECT_ATTEMPTS = 4
 
 
 class CheckFail(Exception):
@@ -42,22 +43,7 @@ def request(method: str, url: str, body=None, headers=None):
     hdrs = {"content-type": "application/json"} if data is not None else {}
     hdrs.update(headers or {})
     req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
-    for attempt in range(CONNECT_ATTEMPTS):
-        try:
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                status, raw = resp.status, resp.read()
-            break
-        except urllib.error.HTTPError as exc:
-            status, raw = exc.code, exc.read()
-            break
-        except urllib.error.URLError as exc:
-            # TLS handshake or connect failure: the request never reached the API, so a retry
-            # cannot apply a write twice.
-            if "handshake" not in str(exc) and "timed out" not in str(exc):
-                raise
-            if attempt == CONNECT_ATTEMPTS - 1:
-                raise
-            time.sleep(2 * (attempt + 1))
+    status, raw, _ = urlopen_retry(req)
     try:
         parsed = json.loads(raw) if raw else None
     except ValueError:
