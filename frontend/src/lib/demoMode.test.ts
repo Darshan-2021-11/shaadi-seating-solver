@@ -25,6 +25,13 @@ describe("demoMode", () => {
     expect(isDemoMode()).toBe(false);
   });
 
+  it("?demo=0 turns off a previously stored demo mode", () => {
+    setDemoMode(true);
+    window.history.replaceState(null, "", "/?demo=0");
+    applyDemoParam();
+    expect(isDemoMode()).toBe(false);
+  });
+
   it("reads demo=1 from the hash query", () => {
     window.history.replaceState(null, "", "/#/events?demo=1");
     applyDemoParam();

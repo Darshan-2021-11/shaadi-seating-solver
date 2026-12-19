@@ -52,8 +52,9 @@
 }
 
 .gi-chip:first-child {
-  border-color: var(--accent-soft);
-  background: rgba(42, 82, 255, 0.35);
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-yellow);
 }
 
 .gi-table-wrap {
