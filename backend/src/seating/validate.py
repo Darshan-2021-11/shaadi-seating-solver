@@ -1,0 +1,159 @@
+"""Input and problem validation (ARCHITECTURE.md §4.7)."""
+
+import secrets
+from dataclasses import replace
+
+from seating.errors import ValidationError
+from seating.models import KINDS, WARMTH, Constraint, Problem, Table
+from seating.scoring import build_units
+
+MAX_TABLES = 60
+MIN_CAPACITY = 2
+MAX_CAPACITY = 20
+MAX_CONSTRAINTS = 100
+MAX_EVENT_NAME = 80
+MAX_LABEL = 12
+
+
+def _is_int(x: object) -> bool:
+    if isinstance(x, bool):
+        return False
+    return isinstance(x, int)
+
+
+def _event_error(message: str) -> ValidationError:
+    return ValidationError("INVALID_EVENT", message)
+
+
+def validate_event_input(name, tables) -> tuple[str, list[Table]]:
+    if not isinstance(name, str):
+        raise _event_error("name must be a string")
+    clean_name = name.strip()
+    if not 1 <= len(clean_name) <= MAX_EVENT_NAME:
+        raise _event_error(f"name must be 1-{MAX_EVENT_NAME} characters")
+    if not isinstance(tables, list):
+        raise _event_error("tables must be a list")
+    if not 1 <= len(tables) <= MAX_TABLES:
+        raise _event_error(f"tables must contain 1-{MAX_TABLES} tables")
+    out: list[Table] = []
+    seen_labels: set[str] = set()
+    for i, d in enumerate(tables):
+        if not isinstance(d, dict):
+            raise _event_error(f"tables[{i}] must be an object")
+        label = d.get("label")
+        if not isinstance(label, str):
+            raise _event_error(f"tables[{i}].label must be a string")
+        label = label.strip()
+        if not 1 <= len(label) <= MAX_LABEL:
+            raise _event_error(f"tables[{i}].label must be 1-{MAX_LABEL} characters")
+        if label in seen_labels:
+            raise _event_error(f"tables[{i}].label '{label}' is a duplicate")
+        seen_labels.add(label)
+        capacity = d.get("capacity")
+        if not _is_int(capacity) or not MIN_CAPACITY <= capacity <= MAX_CAPACITY:
+            raise _event_error(
+                f"tables[{i}].capacity must be an integer {MIN_CAPACITY}-{MAX_CAPACITY}"
+            )
+        warmth = d.get("warmth")
+        if warmth not in WARMTH:
+            raise _event_error(f"tables[{i}].warmth must be one of {', '.join(WARMTH)}")
+        accessible = d.get("accessible")
+        if not isinstance(accessible, bool):
+            raise _event_error(f"tables[{i}].accessible must be true or false")
+        out.append(
+            Table(
+                id=f"t{i + 1:02d}",
+                label=label,
+                capacity=capacity,
+                warmth=warmth,
+                accessible=accessible,
+            )
+        )
+    return clean_name, out
+
+
+def validate_problem(problem: Problem) -> None:
+    if not problem.tables:
+        raise ValidationError("NO_TABLES", "The event has no tables")
+    if not problem.guests:
+        raise ValidationError("NO_GUESTS", "The event has no guests")
+    guest_ids = {g.id for g in problem.guests}
+    for c in problem.constraints:
+        for gid in c.guest_ids:
+            if gid not in guest_ids:
+                raise ValidationError(
+                    "UNKNOWN_GUEST", f"Constraint {c.id} names unknown guest {gid}"
+                )
+    for c in problem.constraints:
+        if c.guest_ids[0] == c.guest_ids[1]:
+            raise ValidationError(
+                "SAME_GUEST", f"Constraint {c.id} names guest {c.guest_ids[0]} twice"
+            )
+    seats = sum(t.capacity for t in problem.tables)
+    if len(problem.guests) > seats:
+        raise ValidationError(
+            "NOT_ENOUGH_SEATS", f"{len(problem.guests)} guests but only {seats} seats"
+        )
+    units = build_units(problem)
+    largest = max(t.capacity for t in problem.tables)
+    for u in units:
+        if u.size > largest:
+            raise ValidationError(
+                "UNIT_TOO_LARGE",
+                f"The group with guest {u.id} has {u.size} guests, "
+                f"but the largest table has {largest} seats",
+            )
+    unit_of = {gid: u.id for u in units for gid in u.guest_ids}
+    for c in problem.constraints:
+        a, b = c.guest_ids
+        if c.kind == "APART" and unit_of[a] == unit_of[b]:
+            raise ValidationError(
+                "CONFLICTING_CONSTRAINTS",
+                f"{a} and {b} must sit apart but are in the same household or keep-together group",
+            )
+    accessible_seats = sum(t.capacity for t in problem.tables if t.accessible)
+    need_accessible = sum(u.size for u in units if u.needs_accessible)
+    if need_accessible > accessible_seats:
+        raise ValidationError(
+            "NOT_ENOUGH_ACCESSIBLE_SEATS",
+            f"{need_accessible} guests need wheelchair-space tables, "
+            f"which have {accessible_seats} seats",
+        )
+    warm_seats = sum(t.capacity for t in problem.tables if t.warmth != "draughty")
+    need_warm = sum(u.size for u in units if u.has_elder)
+    if need_warm > warm_seats:
+        raise ValidationError(
+            "NOT_ENOUGH_NON_DRAUGHTY_SEATS",
+            f"{need_warm} guests sit with elders, but non-draughty tables have {warm_seats} seats",
+        )
+
+
+def validate_new_constraint(problem: Problem, kind, guest_ids) -> Constraint:
+    if (
+        kind not in KINDS
+        or not isinstance(guest_ids, list)
+        or len(guest_ids) != 2
+        or not all(isinstance(g, str) for g in guest_ids)
+    ):
+        raise ValidationError(
+            "INVALID_CONSTRAINT", "kind must be APART or TOGETHER with exactly 2 guest ids"
+        )
+    if len(problem.constraints) >= MAX_CONSTRAINTS:
+        raise ValidationError(
+            "TOO_MANY_CONSTRAINTS", f"An event can have at most {MAX_CONSTRAINTS} rules"
+        )
+    a, b = sorted(guest_ids)
+    if a == b:
+        raise ValidationError("SAME_GUEST", f"A rule cannot name guest {a} twice")
+    known = {g.id for g in problem.guests}
+    for gid in (a, b):
+        if gid not in known:
+            raise ValidationError("UNKNOWN_GUEST", f"Unknown guest {gid}")
+    for c in problem.constraints:
+        if c.kind == kind and set(c.guest_ids) == {a, b}:
+            raise ValidationError(
+                "DUPLICATE_CONSTRAINT", f"A {kind} rule for {a} and {b} already exists"
+            )
+    new = Constraint(id="c_" + secrets.token_hex(6), kind=kind, guest_ids=(a, b))
+    validate_problem(replace(problem, constraints=problem.constraints + (new,)))
+    return new

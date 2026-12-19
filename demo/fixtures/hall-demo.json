@@ -1,0 +1,15 @@
+{"name": "Sharma-Verma Wedding", "tables": [
+  {"label": "T1", "capacity": 10, "warmth": "warm", "accessible": false},
+  {"label": "T2", "capacity": 10, "warmth": "warm", "accessible": false},
+  {"label": "T3", "capacity": 10, "warmth": "warm", "accessible": true},
+  {"label": "T4", "capacity": 10, "warmth": "neutral", "accessible": true},
+  {"label": "T5", "capacity": 10, "warmth": "neutral", "accessible": false},
+  {"label": "T6", "capacity": 10, "warmth": "neutral", "accessible": false},
+  {"label": "T7", "capacity": 10, "warmth": "neutral", "accessible": false},
+  {"label": "T8", "capacity": 10, "warmth": "neutral", "accessible": false},
+  {"label": "T9", "capacity": 10, "warmth": "neutral", "accessible": false},
+  {"label": "T10", "capacity": 10, "warmth": "neutral", "accessible": false},
+  {"label": "T11", "capacity": 10, "warmth": "neutral", "accessible": false},
+  {"label": "T12", "capacity": 10, "warmth": "draughty", "accessible": false},
+  {"label": "T13", "capacity": 10, "warmth": "draughty", "accessible": false},
+  {"label": "T14", "capacity": 10, "warmth": "draughty", "accessible": false}]}
