@@ -8,6 +8,10 @@ Parameters:
     Default: sandbox
     AllowedPattern: ^[a-z0-9-]{1,20}$
     Description: Deployment stage; the stack name is shaadi-seating-<Stage>
+  ParseModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+    Description: Bedrock inference profile id used by POST /events/{eventId}/constraints/parse (T17a; IAM below is scoped to this nova-lite profile and its APAC models)
 
 Globals:
   Function:
@@ -448,6 +452,49 @@ Resources:
       LogGroupNames:
         - !Ref PickBestFunctionLogGroup
       QueryString: 'fields @timestamp, runId, bestSeed, score, hardViolations | filter event = "best_selected" | sort @timestamp desc | limit 20'
+
+  ParseConstraintsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-parse-constraints"
+      Handler: api.parse_constraints.handler
+      Timeout: 25
+      Environment:
+        Variables:
+          PARSE_MODEL_ID: !Ref ParseModelId
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+              Resource: !GetAtt DataTable.Arn
+            - Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ParseModelId}"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-south-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-southeast-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-southeast-2::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-2::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-3::foundation-model/amazon.nova-lite-v1:0"
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}/constraints/parse
+            Method: POST
+
+  ParseConstraintsFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-parse-constraints"
+      RetentionInDays: 7
 
 Outputs:
   HttpApiUrl:
