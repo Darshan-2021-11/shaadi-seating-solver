@@ -2,7 +2,7 @@ import type { EventView, SolveView } from "../api/types";
 import { useDemoMode } from "../lib/demoMode";
 import "./Scoreboard.css";
 
-export default function Scoreboard({ solve }: { event: EventView; solve: SolveView | null }) {
+export default function Scoreboard({ solve, editing = false }: { event: EventView; solve: SolveView | null; editing?: boolean }) {
   const demo = useDemoMode();
   if (solve?.status !== "DONE" || !solve.result) return null;
   const { hardViolations, metrics: m, candidates, bestSeed } = solve.result;
@@ -35,6 +35,12 @@ export default function Scoreboard({ solve }: { event: EventView; solve: SolveVi
             <span className="sb-value">{m.pinsKept}</span>
           </div>
         )}
+        {candidates.length === 0 || editing ? (
+          <div className="sb-tile sb-runs" data-testid="tile-runs">
+            <span className="sb-label">Manual edit</span>
+            <span className="sb-edit-note">{editing ? "Unsaved changes" : "Saved by hand, not from the solver"}</span>
+          </div>
+        ) : (
         <div className="sb-tile sb-runs" data-testid="tile-runs">
           <span className="sb-label">{demo ? "Solver runs" : "4 attempts, best kept"}</span>
           <ul>
@@ -48,6 +54,7 @@ export default function Scoreboard({ solve }: { event: EventView; solve: SolveVi
           </ul>
           {demo && <span className="sb-caption">Best of 4 parallel runs on AWS Step Functions + Lambda</span>}
         </div>
+        )}
       </div>
     </section>
   );

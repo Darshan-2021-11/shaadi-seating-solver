@@ -58,7 +58,7 @@ export default function RulesInWords({ event, onChanged }: { event: EventView; o
 
   useEffect(() => () => recRef.current?.stop(), []);
 
-  if (typeof api.parseRules !== "function") return null;
+  if (typeof api.parseRules !== "function" || event.features?.aiRules !== true) return null;
   const parseRules = api.parseRules.bind(api);
 
   function toggleMic() {

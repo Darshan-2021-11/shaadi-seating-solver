@@ -18,7 +18,11 @@ import type {
   GuestView,
   GuestRow,
   ImportGuestsResponse,
+  EvaluateResponse,
   ParseRulesResponse,
+  ReadAuth,
+  ShareResponse,
+  SolveMetrics,
   PinConstraintRequest,
   RuleProposal,
   RsvpRequest,
@@ -41,6 +45,13 @@ interface FakeRun {
 interface FakeEvent {
   event: EventView;
   runs: Map<string, FakeRun>;
+  viewToken?: string;
+}
+
+/** Feature switch for the plain-English rules box. FAKE API only: unset or "1" shows it (so demos keep it), "0" hides it.
+ * The real switch is the backend's AI_RULES_ENABLED, returned as event.features.aiRules. */
+function fakeAiRules(): boolean {
+  return import.meta.env.VITE_FAKE_AI_RULES !== "0";
 }
 
 function hex(n: number): string {
@@ -138,55 +149,16 @@ function summarize(guests: GuestView[]): GuestSummary {
   };
 }
 
-function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveResult {
+/** Minimal port of the backend score, shared by the fake solver and the fake evaluate.
+ * `strict` also reports capacity, split households, broken pins and wheelchair access as hard violations. */
+function scorePlan(
+  event: EventView,
+  assignment: Record<string, string[]>,
+  strict: boolean,
+): { score: number; violations: Violation[]; metrics: SolveMetrics } {
   const { tables, guests, constraints } = event;
-  const assignment: Record<string, string[]> = {};
   const tableOf: Record<string, string> = {};
-  for (const t of tables) assignment[t.id] = [];
-  const capOf = new Map(tables.map((t) => [t.id, t.capacity]));
-  const place = (gid: string, tid: string) => {
-    assignment[tid].push(gid);
-    tableOf[gid] = tid;
-  };
-  const present = new Set(guests.map((g) => g.id));
-  const pinned = new Map<string, string>();
-  for (const c of constraints) if (c.kind === "PIN" && c.tableId) pinned.set(c.guestIds[0], c.tableId);
-  for (const [gid, tid] of pinned) if (present.has(gid) && capOf.has(tid)) place(gid, tid);
-  // Re-seat: survivors stay where they were.
-  const previous = new Map<string, string>();
-  if (keep) for (const [tid, ids] of Object.entries(keep)) for (const id of ids) previous.set(id, tid);
-  for (const g of guests) {
-    const tid = previous.get(g.id);
-    if (!keep || tableOf[g.id] || !tid || !capOf.has(tid)) continue;
-    if (assignment[tid].length < capOf.get(tid)!) place(g.id, tid);
-  }
-  let ti = 0;
-  const newGuests = guests.filter((g) => !tableOf[g.id]);
-  for (const g of newGuests) {
-    for (let tries = 0; tries < tables.length; tries++) {
-      const t = tables[(ti + tries) % tables.length];
-      if (assignment[t.id].length < t.capacity) {
-        place(g.id, t.id);
-        ti = (ti + tries + 1) % tables.length;
-        break;
-      }
-    }
-  }
-  // A few survivors shuffle to make room, like a real re-solve would.
-  let moved = 0;
-  if (keep) {
-    const addedCount = guests.filter((g) => !previous.has(g.id)).length;
-    const budget = Math.min(2, addedCount);
-    for (const t of tables) {
-      if (moved >= budget) break;
-      const mover = assignment[t.id].find((id) => previous.get(id) === t.id && !pinned.has(id));
-      const dest = tables.find((d) => d.id !== t.id && assignment[d.id].length < d.capacity);
-      if (!mover || !dest) continue;
-      assignment[t.id] = assignment[t.id].filter((id) => id !== mover);
-      place(mover, dest.id);
-      moved++;
-    }
-  }
+  for (const [tid, ids] of Object.entries(assignment)) for (const id of ids) tableOf[id] = tid;
   const byId = new Map(guests.map((g) => [g.id, g]));
   const tableById = new Map(tables.map((t) => [t.id, t]));
   const elders = guests.filter((g) => g.tags.includes("elder"));
@@ -221,6 +193,114 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
     assignment[tableOf[g.id]]?.some((o) => o !== g.id && byId.get(o)!.group === g.group),
   ).length;
   const b = grouped.length;
+  if (strict) {
+    for (const t of tables) {
+      const n = assignment[t.id]?.length ?? 0;
+      if (n > t.capacity) {
+        violations.push({ code: "CAPACITY", tableId: t.id, guestIds: [...assignment[t.id]], message: `Table ${t.label} has ${n} guests for ${t.capacity} seats` });
+      }
+    }
+    const houses = new Map<string, GuestView[]>();
+    for (const g of guests) {
+      const k = g.household?.trim().toLowerCase();
+      if (k) houses.set(k, [...(houses.get(k) ?? []), g]);
+    }
+    for (const members of houses.values()) {
+      if (new Set(members.map((m) => tableOf[m.id])).size > 1) {
+        violations.push({ code: "HOUSEHOLD_SPLIT", tableId: tableOf[members[0].id] ?? null, guestIds: members.map((m) => m.id), message: `${members[0].household} must sit together` });
+      }
+    }
+    for (const c of constraints) {
+      if (c.kind !== "PIN" || !c.tableId) continue;
+      if (tableOf[c.guestIds[0]] !== c.tableId) {
+        violations.push({ code: "PIN_BROKEN", tableId: c.tableId, guestIds: [c.guestIds[0]], message: `${byId.get(c.guestIds[0])?.name ?? c.guestIds[0]} is pinned to table ${tableById.get(c.tableId)?.label ?? c.tableId}` });
+      }
+    }
+    for (const g of guests) {
+      const t = tableById.get(tableOf[g.id]);
+      if (t && g.tags.includes("wheelchair") && !t.accessible) {
+        violations.push({ code: "WHEELCHAIR_ACCESS", tableId: t.id, guestIds: [g.id], message: `${g.name} needs a wheelchair-accessible table` });
+      }
+    }
+  }
+  const pins = constraints.filter((c) => c.kind === "PIN" && c.tableId);
+  const metrics: SolveMetrics = {
+    guestsSeated: Object.keys(tableOf).length,
+    tablesUsed: tables.filter((t) => (assignment[t.id]?.length ?? 0) > 0).length,
+    eldersAtWarm: elders.filter((g) => tableById.get(tableOf[g.id])?.warmth === "warm").length,
+    eldersTotal: elders.length,
+    withGroupmatePct: b > 0 ? Math.floor((200 * withMate + b) / (2 * b)) : 100,
+    apartSatisfied,
+    apartTotal: constraints.filter((c) => c.kind === "APART").length,
+    togetherSatisfied,
+    togetherTotal: constraints.filter((c) => c.kind === "TOGETHER").length,
+  };
+  if (strict && pins.length > 0) metrics.pinsKept = pins.filter((c) => tableOf[c.guestIds[0]] === c.tableId).length;
+  return { score, violations, metrics };
+}
+
+function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveResult {
+  const { tables, guests, constraints } = event;
+  const assignment: Record<string, string[]> = {};
+  const tableOf: Record<string, string> = {};
+  for (const t of tables) assignment[t.id] = [];
+  const capOf = new Map(tables.map((t) => [t.id, t.capacity]));
+  const place = (gid: string, tid: string) => {
+    assignment[tid].push(gid);
+    tableOf[gid] = tid;
+  };
+  const present = new Set(guests.map((g) => g.id));
+  const pinned = new Map<string, string>();
+  for (const c of constraints) if (c.kind === "PIN" && c.tableId) pinned.set(c.guestIds[0], c.tableId);
+  for (const [gid, tid] of pinned) if (present.has(gid) && capOf.has(tid)) place(gid, tid);
+  // Re-seat: survivors stay where they were.
+  const previous = new Map<string, string>();
+  if (keep) for (const [tid, ids] of Object.entries(keep)) for (const id of ids) previous.set(id, tid);
+  for (const g of guests) {
+    const tid = previous.get(g.id);
+    if (!keep || tableOf[g.id] || !tid || !capOf.has(tid)) continue;
+    if (assignment[tid].length < capOf.get(tid)!) place(g.id, tid);
+  }
+  let ti = 0;
+  const newGuests = guests.filter((g) => !tableOf[g.id]);
+  // Households are placed as units, so a first plan never splits a family when a table has room.
+  const units = new Map<string, GuestView[]>();
+  for (const g of newGuests) {
+    const k = g.household?.trim().toLowerCase() || `\0${g.id}`;
+    units.set(k, [...(units.get(k) ?? []), g]);
+  }
+  for (const unit of units.values()) {
+    let seated = false;
+    for (let tries = 0; tries < tables.length && !seated; tries++) {
+      const t = tables[(ti + tries) % tables.length];
+      if (assignment[t.id].length + unit.length <= t.capacity) {
+        for (const g of unit) place(g.id, t.id);
+        ti = (ti + tries + 1) % tables.length;
+        seated = true;
+      }
+    }
+    for (const g of seated ? [] : unit) {
+      const t = tables.find((x) => assignment[x.id].length < x.capacity);
+      if (t) place(g.id, t.id);
+    }
+  }
+  // A few survivors shuffle to make room, like a real re-solve would.
+  let moved = 0;
+  if (keep) {
+    const addedCount = guests.filter((g) => !previous.has(g.id)).length;
+    const budget = Math.min(2, addedCount);
+    for (const t of tables) {
+      if (moved >= budget) break;
+      const mover = assignment[t.id].find((id) => previous.get(id) === t.id && !pinned.has(id));
+      const dest = tables.find((d) => d.id !== t.id && assignment[d.id].length < d.capacity);
+      if (!mover || !dest) continue;
+      assignment[t.id] = assignment[t.id].filter((id) => id !== mover);
+      place(mover, dest.id);
+      moved++;
+    }
+  }
+  const scored = scorePlan(event, assignment, false);
+  const { score, violations } = scored;
   const hard = violations.length;
   const extra: Partial<SolveResult["metrics"]> = {};
   if (pinned.size > 0) extra.pinsKept = [...pinned].filter(([g, t]) => tableOf[g] === t).length;
@@ -234,18 +314,7 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
     hardViolations: hard,
     violations,
     assignment,
-    metrics: {
-      guestsSeated: Object.keys(tableOf).length,
-      tablesUsed: tables.filter((t) => assignment[t.id].length > 0).length,
-      eldersAtWarm: elders.filter((g) => tableById.get(tableOf[g.id])?.warmth === "warm").length,
-      eldersTotal: elders.length,
-      withGroupmatePct: b > 0 ? Math.floor((200 * withMate + b) / (2 * b)) : 100,
-      apartSatisfied,
-      apartTotal: constraints.filter((c) => c.kind === "APART").length,
-      togetherSatisfied,
-      togetherTotal: constraints.filter((c) => c.kind === "TOGETHER").length,
-      ...extra,
-    },
+    metrics: { ...scored.metrics, ...extra },
     candidates: [1, 2, 3, 4].map((seed) => ({
       seed,
       score: score - (seed - 1) * 3,
@@ -253,6 +322,21 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
       elapsedMs: 400 + seed * 37,
     })),
   };
+}
+
+/** F6: 422 INVALID_ASSIGNMENT unless every guest maps to a known table; then the minimal score. */
+function evaluateGuestMap(event: EventView, a: Record<string, string>): EvaluateResponse {
+  const tableIds = new Set(event.tables.map((t) => t.id));
+  const ids = Object.keys(a ?? {});
+  const ok =
+    ids.length === event.guests.length &&
+    event.guests.every((g) => typeof a[g.id] === "string" && tableIds.has(a[g.id]));
+  if (!ok) throw new ApiError("INVALID_ASSIGNMENT", "assignment must seat every guest at a known table", 422);
+  const table: Record<string, string[]> = {};
+  for (const t of event.tables) table[t.id] = [];
+  for (const [gid, tid] of Object.entries(a)) table[tid].push(gid);
+  const r = scorePlan(event, table, true);
+  return { metrics: r.metrics, score: r.score, violations: r.violations };
 }
 
 /** Small deterministic stand-in for the Bedrock parser (demo only; the real one is the T17a Lambda). */
@@ -345,6 +429,13 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
 
   const enc = encodeURIComponent;
 
+  /** With a view token: it must match the current one, else 401. Without one the fake accepts the call (it keeps no edit tokens). */
+  function checkViewAuth(fe: FakeEvent, auth?: ReadAuth) {
+    if (auth?.viewToken !== undefined && auth.viewToken !== fe.viewToken) {
+      throw new ApiError("UNAUTHORIZED", "Invalid view token", 401);
+    }
+  }
+
   return {
     createEvent(req: CreateEventRequest): Promise<CreateEventResponse> {
       return run("POST", "/events", 201, () => {
@@ -384,8 +475,38 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
       });
     },
 
-    getEvent(eventId: string): Promise<EventView> {
-      return run("GET", `/events/${enc(eventId)}`, 200, () => load(eventId).event);
+    getEvent(eventId: string, auth?: ReadAuth): Promise<EventView> {
+      return run("GET", `/events/${enc(eventId)}`, 200, () => {
+        const fe = load(eventId);
+        checkViewAuth(fe, auth);
+        return { ...fe.event, features: { aiRules: fakeAiRules(), workflowType: "STANDARD" as const } };
+      });
+    },
+
+    shareEvent(eventId: string, token: string): Promise<ShareResponse> {
+      void token;
+      return run("POST", `/events/${enc(eventId)}/share`, 201, () => {
+        const fe = load(eventId);
+        fe.viewToken = randomId(43);
+        return { viewToken: fe.viewToken };
+      });
+    },
+
+    getLatestSolve(eventId: string, auth: ReadAuth): Promise<SolveView> {
+      return run("GET", `/events/${enc(eventId)}/solves/latest`, 200, () => {
+        const fe = load(eventId);
+        checkViewAuth(fe, auth);
+        if (!fe.event.latestSolve) throw new ApiError("NOT_FOUND", "No solve yet", 404);
+        return fe.event.latestSolve;
+      });
+    },
+
+    evaluatePlan(eventId: string, token: string, assignment: Record<string, string>): Promise<EvaluateResponse> {
+      void token;
+      return run("POST", `/events/${enc(eventId)}/evaluate`, 200, () => {
+        const { event } = load(eventId);
+        return evaluateGuestMap(event, assignment);
+      });
     },
 
     importGuests(eventId: string, csv: string): Promise<ImportGuestsResponse> {
@@ -596,6 +717,36 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         const fe = load(eventId);
         if (fe.event.guests.length === 0) {
           throw new ApiError("GUESTS_NOT_IMPORTED", "Import guests first", 409);
+        }
+        if (opts?.manualAssignment) {
+          const ev = evaluateGuestMap(fe.event, opts.manualAssignment);
+          const started = nowIso();
+          const runId = "r" + started.replace(/[-:]/g, "") + "-" + hex(6);
+          const table: Record<string, string[]> = {};
+          for (const t of fe.event.tables) table[t.id] = [];
+          for (const [gid, tid] of Object.entries(opts.manualAssignment)) table[tid].push(gid);
+          const solve: SolveView = {
+            runId,
+            status: "DONE",
+            startedAt: started,
+            finishedAt: started,
+            executionArn: null,
+            consoleUrl: null,
+            error: null,
+            result: {
+              bestSeed: null,
+              source: "manual",
+              score: ev.score,
+              hardViolations: ev.violations.length,
+              violations: ev.violations,
+              assignment: table,
+              metrics: ev.metrics,
+              candidates: [],
+            },
+          };
+          fe.runs.set(runId, { solve, polls: 2 });
+          fe.event.latestSolve = solve;
+          return solve;
         }
         let keep: Record<string, string[]> | undefined;
         if (opts?.keepSeatsFrom) {

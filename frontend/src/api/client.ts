@@ -5,14 +5,18 @@ import type {
   ConstraintView,
   CreateEventRequest,
   CreateEventResponse,
+  EvaluateResponse,
   EventView,
   ImportGuestsResponse,
   ParseRulesResponse,
+  ReadAuth,
   RsvpRequest,
   RsvpResponse,
+  ShareResponse,
   StartSolveOptions,
   SolveView,
 } from "./types";
+import { normalizeSolve } from "../lib/plan";
 
 export class ApiError extends Error {
   code: string;
@@ -66,9 +70,11 @@ export function createHttpClient(
     eventId: string | null,
     body?: unknown,
     tokenOverride?: string,
+    viewToken?: string,
   ): Promise<T> {
     const headers: Record<string, string> = { "content-type": "application/json" };
-    if (eventId !== null) {
+    if (viewToken) headers["x-view-token"] = viewToken;
+    else if (eventId !== null) {
       const token = tokenOverride ?? getToken(eventId);
       if (token) headers["x-edit-token"] = token;
     }
@@ -105,22 +111,32 @@ export function createHttpClient(
 
   return {
     createEvent: (req: CreateEventRequest) => call<CreateEventResponse>("POST", "/events", null, req),
-    getEvent: async (eventId: string) =>
-      (await call<{ event: EventView }>("GET", `/events/${enc(eventId)}`, eventId)).event,
+    getEvent: async (eventId: string, auth?: ReadAuth) => {
+      const ev = (
+        await call<{ event: EventView }>("GET", `/events/${enc(eventId)}`, eventId, undefined, auth?.editToken, auth?.viewToken)
+      ).event;
+      return ev.latestSolve ? { ...ev, latestSolve: normalizeSolve(ev.latestSolve) } : ev;
+    },
     importGuests: (eventId: string, csv: string) =>
       call<ImportGuestsResponse>("POST", `/events/${enc(eventId)}/guests`, eventId, { csv }),
     addConstraint: async (eventId: string, req: AddConstraintRequest) =>
       (await call<{ constraint: ConstraintView }>("POST", `/events/${enc(eventId)}/constraints`, eventId, req))
         .constraint,
     startSolve: async (eventId: string, opts?: StartSolveOptions) =>
-      (
-        await call<{ solve: SolveView }>(
+      normalizeSolve(
+        (
+          await call<{ solve: SolveView }>(
           "POST",
           `/events/${enc(eventId)}/solves`,
           eventId,
-          opts?.keepSeatsFrom ? { keepSeatsFrom: opts.keepSeatsFrom } : {},
-        )
-      ).solve,
+          opts?.manualAssignment
+            ? { manualAssignment: opts.manualAssignment }
+            : opts?.keepSeatsFrom
+              ? { keepSeatsFrom: opts.keepSeatsFrom }
+              : {},
+          )
+        ).solve,
+      ),
     pinGuest: async (eventId: string, token: string, guestId: string, tableId: string) =>
       (
         await call<{ constraint: ConstraintView }>(
@@ -135,8 +151,36 @@ export function createHttpClient(
       call<ParseRulesResponse>("POST", `/events/${enc(eventId)}/constraints/parse`, eventId, { text }, token),
     rsvp: (eventId: string, token: string, req: RsvpRequest) =>
       call<RsvpResponse>("POST", `/events/${enc(eventId)}/guests/rsvp`, eventId, req, token),
-    getSolve: async (eventId: string, runId: string) =>
-      (await call<{ solve: SolveView }>("GET", `/events/${enc(eventId)}/solves/${enc(runId)}`, eventId)).solve,
+    getSolve: async (eventId: string, runId: string, auth?: ReadAuth) =>
+      normalizeSolve(
+        (
+        await call<{ solve: SolveView }>(
+          "GET",
+          `/events/${enc(eventId)}/solves/${enc(runId)}`,
+          eventId,
+          undefined,
+          auth?.editToken,
+          auth?.viewToken,
+        )
+        ).solve,
+      ),
+    getLatestSolve: async (eventId: string, auth: ReadAuth) =>
+      normalizeSolve(
+        (
+        await call<{ solve: SolveView }>(
+          "GET",
+          `/events/${enc(eventId)}/solves/latest`,
+          eventId,
+          undefined,
+          auth.editToken,
+          auth.viewToken,
+        )
+        ).solve,
+      ),
+    shareEvent: (eventId: string, token: string) =>
+      call<ShareResponse>("POST", `/events/${enc(eventId)}/share`, eventId, {}, token),
+    evaluatePlan: (eventId: string, token: string, assignment: Record<string, string>) =>
+      call<EvaluateResponse>("POST", `/events/${enc(eventId)}/evaluate`, eventId, { assignment }, token),
     setTableWarmth: async (eventId: string, tableId: string, warmth: "warm" | "neutral") =>
       (
         await call<{ event: EventView }>(

@@ -31,6 +31,7 @@ const event: EventView = {
   guestSummary: null,
   constraints: [],
   latestSolve: null,
+  features: { aiRules: true },
 };
 
 const two = {
