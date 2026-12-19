@@ -53,6 +53,16 @@ class FakeRepo:
         if meta is not None:
             meta["constraintCount"] = meta.get("constraintCount", 0) + 1
 
+    def delete_constraint(self, event_id: str, constraint_id: str) -> bool:
+        key = (event_pk(event_id), "CON#" + constraint_id)
+        if key not in self.items:
+            return False
+        del self.items[key]
+        meta = self.items.get((event_pk(event_id), "META"))
+        if meta is not None:
+            meta["constraintCount"] = meta.get("constraintCount", 0) - 1
+        return True
+
     def put_solve(self, event_id: str, item: dict) -> None:
         self._put_new(item)
 

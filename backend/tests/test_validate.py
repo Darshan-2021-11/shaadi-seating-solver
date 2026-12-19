@@ -126,7 +126,7 @@ def test_event_input_success():
         ("W", [_tbl(accessible="yes")]),
         ("W", [_tbl(label="")]),
         ("W", [_tbl(label="x" * 13)]),
-        ("W", [_tbl(f"T{i}") for i in range(61)]),
+        ("W", [_tbl(f"T{i}", capacity=20) for i in range(20)] + [_tbl("X", capacity=2)]),
         ("W", []),
         ("W", "not a list"),
         ("", [_tbl()]),
@@ -145,9 +145,26 @@ def test_event_input_message_names_index():
     assert "tables[1].capacity" in ei.value.message
 
 
-def test_event_input_sixty_tables_ok():
-    _, tables = validate_event_input("W", [_tbl(f"T{i}") for i in range(60)])
-    assert tables[-1].id == "t60"
+def test_event_input_table_count_not_checked():
+    _, tables = validate_event_input("W", [_tbl(f"T{i}", capacity=2) for i in range(200)])
+    assert len(tables) == 200 and tables[-1].id == "t200"
+
+
+def test_event_input_total_seats_400_ok():
+    _, tables = validate_event_input("W", [_tbl(f"T{i}", capacity=20) for i in range(20)])
+    assert sum(t.capacity for t in tables) == 400
+
+
+def test_event_input_total_seats_401_rejected():
+    tables = [_tbl(f"T{i}", capacity=20) for i in range(19)] + [
+        _tbl("A", capacity=19),
+        _tbl("B", capacity=2),
+    ]
+    assert sum(t["capacity"] for t in tables) == 401
+    with pytest.raises(ValidationError) as ei:
+        validate_event_input("W", tables)
+    assert ei.value.code == "INVALID_EVENT"
+    assert "total seats" in ei.value.message and "400" in ei.value.message
 
 
 # ---- validate_new_constraint ----

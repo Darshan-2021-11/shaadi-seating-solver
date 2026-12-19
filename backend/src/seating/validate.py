@@ -7,7 +7,7 @@ from seating.errors import ValidationError
 from seating.models import KINDS, WARMTH, Constraint, Problem, Table
 from seating.scoring import build_units
 
-MAX_TABLES = 60
+MAX_TOTAL_SEATS = 400
 MIN_CAPACITY = 2
 MAX_CAPACITY = 20
 MAX_CONSTRAINTS = 100
@@ -33,8 +33,8 @@ def validate_event_input(name, tables) -> tuple[str, list[Table]]:
         raise _event_error(f"name must be 1-{MAX_EVENT_NAME} characters")
     if not isinstance(tables, list):
         raise _event_error("tables must be a list")
-    if not 1 <= len(tables) <= MAX_TABLES:
-        raise _event_error(f"tables must contain 1-{MAX_TABLES} tables")
+    if not tables:
+        raise _event_error("tables must contain at least 1 table")
     out: list[Table] = []
     seen_labels: set[str] = set()
     for i, d in enumerate(tables):
@@ -68,6 +68,11 @@ def validate_event_input(name, tables) -> tuple[str, list[Table]]:
                 warmth=warmth,
                 accessible=accessible,
             )
+        )
+    total_seats = sum(t.capacity for t in out)
+    if total_seats > MAX_TOTAL_SEATS:
+        raise _event_error(
+            f"total seats must be at most {MAX_TOTAL_SEATS} (got {total_seats})"
         )
     return clean_name, out
 

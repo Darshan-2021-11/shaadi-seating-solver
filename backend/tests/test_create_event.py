@@ -67,3 +67,30 @@ def test_bad_json_is_400(repo):
     assert body == {"error": {"code": "BAD_REQUEST", "message": body["error"]["message"]}}
     assert set(body["error"]) == {"code", "message"}
     assert isinstance(body["error"]["message"], str) and body["error"]["message"]
+
+
+def _tables(capacities):
+    return [
+        {"label": f"T{i + 1}", "capacity": c, "warmth": "neutral", "accessible": False}
+        for i, c in enumerate(capacities)
+    ]
+
+
+def test_table_count_not_capped_201(repo):
+    status, body = call({"name": "W", "tables": _tables([2] * 61)})
+    assert status == 201
+    assert len(body["event"]["tables"]) == 61
+
+
+def test_total_seats_401_is_422(repo):
+    status, body = call({"name": "W", "tables": _tables([20] * 19 + [19, 2])})
+    assert status == 422
+    assert body["error"]["code"] == "INVALID_EVENT"
+    assert "total seats" in body["error"]["message"]
+    assert "400" in body["error"]["message"]
+
+
+def test_total_seats_exactly_400_is_201(repo):
+    status, body = call({"name": "W", "tables": _tables([20] * 20)})
+    assert status == 201
+    assert sum(t["capacity"] for t in body["event"]["tables"]) == 400

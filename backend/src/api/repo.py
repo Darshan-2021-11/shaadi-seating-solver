@@ -97,6 +97,24 @@ class Repo:
             ExpressionAttributeValues={":one": 1},
         )
 
+    # AP9
+    def delete_constraint(self, event_id: str, constraint_id: str) -> bool:
+        """Deletes one CON# item. Returns False when it does not exist."""
+        try:
+            _conditional(
+                self.table.delete_item,
+                Key={"PK": event_pk(event_id), "SK": "CON#" + constraint_id},
+                ConditionExpression="attribute_exists(PK)",
+            )
+        except ConditionalCheckFailed:
+            return False
+        self.table.update_item(
+            Key={"PK": event_pk(event_id), "SK": "META"},
+            UpdateExpression="ADD constraintCount :minus",
+            ExpressionAttributeValues={":minus": -1},
+        )
+        return True
+
     # AP5 first write
     def put_solve(self, event_id: str, item: dict) -> None:
         _conditional(
