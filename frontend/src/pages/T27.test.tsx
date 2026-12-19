@@ -149,7 +149,7 @@ describe("F9 hall editor", () => {
 describe("F9 create page reuses the editor", () => {
   it("shows the hall editor for the initial hall and sends the edited tables", async () => {
     m.createEvent.mockResolvedValue({ eventId: "evNew", editToken: "t", event: { ...t22Event, eventId: "evNew" } });
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     expect(screen.getAllByTestId("hall-tile")).toHaveLength(14);
     expect(screen.getByTestId("hall-total")).toHaveTextContent("14 tables, 140 seats");
     fireEvent.click(screen.getByRole("radio", { name: "Draughty at T1" }));

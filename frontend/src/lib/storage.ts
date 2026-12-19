@@ -46,12 +46,31 @@ export function listEvents(): StoredEvent[] {
   }
 }
 
+const listeners = new Set<() => void>();
+let version = 0;
+
+/** Lets the sidebar and pages follow index changes made anywhere in this tab. */
+export function subscribeEvents(cb: () => void): () => void {
+  listeners.add(cb);
+  return () => listeners.delete(cb);
+}
+
+export function eventsVersion(): number {
+  return version;
+}
+
+function changed(): void {
+  version += 1;
+  listeners.forEach((l) => l());
+}
+
 function writeEvents(list: StoredEvent[]): void {
   try {
     window.localStorage.setItem(INDEX_KEY, JSON.stringify(list));
   } catch {
     // Storage unavailable; the list is not kept.
   }
+  changed();
 }
 
 export function addStoredEvent(entry: StoredEvent): void {
@@ -60,7 +79,9 @@ export function addStoredEvent(entry: StoredEvent): void {
 
 /** F7: remember (or clear) an event's end date in the local index. */
 export function setStoredEndDate(eventId: string, endDate: string | null): void {
-  writeEvents(listEvents().map((e) => (e.eventId === eventId ? { ...e, endDate } : e)));
+  const list = listEvents();
+  if (!list.some((e) => e.eventId === eventId && (e.endDate ?? null) !== endDate)) return;
+  writeEvents(list.map((e) => (e.eventId === eventId ? { ...e, endDate } : e)));
 }
 
 /** Removes the event from the index and drops its edit token. */
@@ -71,4 +92,5 @@ export function removeStoredEvent(eventId: string): void {
   } catch {
     // Storage unavailable.
   }
+  changed();
 }

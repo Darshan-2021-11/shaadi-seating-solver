@@ -10,7 +10,7 @@ afterEach(() => {
 describe("App", () => {
   it("renders the title, the FAKE banner and the Create event button in fake mode", async () => {
     vi.stubEnv("VITE_USE_FAKE_API", "1");
-    window.location.hash = "#/";
+    window.location.hash = "#/new";
     const { default: App } = await import("./App");
     render(<App />);
     expect(screen.getByRole("heading", { name: "Shaadi Seating Solver" })).toBeInTheDocument();

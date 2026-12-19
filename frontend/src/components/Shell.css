@@ -315,3 +315,17 @@
     margin-left: 0;
   }
 }
+
+.sh-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: 2px solid var(--yellow);
+  border-radius: 10px;
+}
+.sh-notice button {
+  flex: none;
+}

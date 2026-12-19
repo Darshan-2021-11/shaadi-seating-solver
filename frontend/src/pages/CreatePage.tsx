@@ -15,8 +15,12 @@ function toInt(value: string): number {
   return Number.isNaN(n) ? 0 : n;
 }
 
-export default function CreatePage() {
-  const [name, setName] = useState(DEMO_HALL.name);
+export const DEMO_EVENT_NAME = "Sharma-Verma Wedding (demo)";
+
+/** The name is empty by default; only the "Try the demo" path (#/new?demo=1) prefills it. */
+export default function CreatePage({ demo = false }: { demo?: boolean }) {
+  const [name, setName] = useState(demo ? DEMO_EVENT_NAME : "");
+  const [touched, setTouched] = useState(false);
   const [tableCount, setTableCount] = useState(DEMO_HALL.tableCount);
   const [seatsPerTable, setSeatsPerTable] = useState(DEMO_HALL.seatsPerTable);
   const [tables, setTables] = useState<EditTable[]>(() => fromTables(buildTables(DEMO_HALL)));
@@ -92,6 +96,8 @@ export default function CreatePage() {
             type="text"
             value={name}
             maxLength={80}
+            placeholder="e.g. Sharma-Verma Wedding"
+            onBlur={() => setTouched(true)}
             onChange={(e) => setName(e.target.value)}
           />
         </label>
@@ -140,7 +146,7 @@ export default function CreatePage() {
       <h3>Hall</h3>
       <HallEditor tables={tables} onChange={(next) => { setTables(next); setTableCount(next.length); }} disabled={sending} />
 
-      {validationError && <p className="form-error">{validationError}</p>}
+      {validationError && (touched || nameLen > 0) && <p className="form-error">{validationError}</p>}
       {apiError && (
         <p className="form-error" role="alert">
           {apiError}

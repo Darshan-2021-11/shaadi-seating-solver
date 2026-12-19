@@ -5,7 +5,9 @@ import Icon, { type IconName } from "./icons";
 import { setDemoMode, useDemoMode } from "../lib/demoMode";
 import { isPast } from "../lib/dates";
 import { eventHash, navigate, type Section } from "../lib/router";
-import { listEvents, type StoredEvent } from "../lib/storage";
+import { dismissNotice, useNotice } from "../lib/notice";
+import type { StoredEvent } from "../lib/storage";
+import { useStoredEvents } from "../lib/useStoredEvents";
 import "./Shell.css";
 
 export interface NavItem {
@@ -42,7 +44,8 @@ function EventLink({ ev, current }: { ev: StoredEvent; current: string | null })
 /** App shell (layout L2): a left sidebar with the events switcher and the section nav, and the main panel. */
 export default function Shell({ nav, children }: { nav?: ShellNav; children: ReactNode }) {
   const demo = useDemoMode();
-  const events = listEvents();
+  const events = useStoredEvents();
+  const notice = useNotice();
   const active = events.filter((e) => !isPast(e.endDate));
   const past = events.filter((e) => isPast(e.endDate));
   const current = nav?.eventId ?? null;
@@ -60,9 +63,12 @@ export default function Shell({ nav, children }: { nav?: ShellNav; children: Rea
           {demo && <span className="demo-badge">Demo mode</span>}
         </div>
         <nav className="sh-events" aria-label="Events">
-          <a className="sh-all" href="#/events">
-            <Icon name="calendar" /> Events
-          </a>
+          {events.length > 0 && (
+            <a className="sh-all" href="#/events">
+              <Icon name="calendar" /> Events
+            </a>
+          )}
+          {events.length > 0 && (
           <label className="sh-switch">
             <span className="sh-lab">Switch event</span>
             <select
@@ -91,6 +97,8 @@ export default function Shell({ nav, children }: { nav?: ShellNav; children: Rea
               )}
             </select>
           </label>
+          )}
+          {events.length > 0 && (
           <div className="sh-list" data-testid="shell-events">
             {active.length > 0 && <span className="sh-lab">Active</span>}
             {active.map((e) => (
@@ -101,6 +109,7 @@ export default function Shell({ nav, children }: { nav?: ShellNav; children: Rea
               <EventLink key={e.eventId} ev={e} current={current} />
             ))}
           </div>
+          )}
           <a className="sh-new" href="#/new">
             <Icon name="plus" /> New event
           </a>
@@ -131,6 +140,14 @@ export default function Shell({ nav, children }: { nav?: ShellNav; children: Rea
         </label>
       </aside>
       <main className="shell-main">
+        {notice && (
+          <div className="sh-notice" role="status" data-testid="notice">
+            <span>{notice}</span>
+            <button type="button" aria-label="Dismiss notice" onClick={dismissNotice}>
+              Dismiss
+            </button>
+          </div>
+        )}
         {children}
         {demo && <ActivityPanel />}
       </main>

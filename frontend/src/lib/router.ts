@@ -1,11 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { listEvents } from "./storage";
 
 export const SECTIONS = ["hall", "guests", "rules", "plan"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export type Route =
-  | { page: "create" }
+  | { page: "create"; demo?: boolean }
   | { page: "events" }
   | { page: "view"; eventId: string; token: string }
   | { page: "event"; eventId: string; section: Section | null };
@@ -42,9 +41,11 @@ function parseHash(hash: string): Route {
     }
   }
   if (/^#\/events(?:[/?#]|$)/.test(hash)) return { page: "events" };
-  if (/^#\/new(?:[/?#]|$)/.test(hash)) return { page: "create" };
-  // Landing: the events list when this browser holds events, else the Create page.
-  return listEvents().length > 0 ? { page: "events" } : { page: "create" };
+  const n = /^#\/new(?:\?(.*))?$/.exec(hash);
+  if (n) return { page: "create", demo: new URLSearchParams(n[1] ?? "").get("demo") === "1" };
+  if (/^#\/new[/#]/.test(hash)) return { page: "create" };
+  // Landing: the events page (it shows an empty state when this browser holds no events).
+  return { page: "events" };
 }
 
 function subscribe(cb: () => void): () => void {

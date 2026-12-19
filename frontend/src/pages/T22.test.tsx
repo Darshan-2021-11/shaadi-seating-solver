@@ -104,7 +104,7 @@ describe("F7 end date on the Create page", () => {
       editToken: "tok",
       event: { ...t22Event, eventId: "evNew", endDate: "2027-01-05" },
     });
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     const input = screen.getByLabelText(/Event ends on/) as HTMLInputElement;
     expect(input.type).toBe("date");
     expect(input.min).toBe(todayUtc());
@@ -120,14 +120,14 @@ describe("F7 end date on the Create page", () => {
 
   it("omits endDate when left empty", async () => {
     m.createEvent.mockResolvedValue({ eventId: "evNew", editToken: "tok", event: { ...t22Event, eventId: "evNew" } });
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     fireEvent.click(screen.getByRole("button", { name: "Create event" }));
     await waitFor(() => expect(m.createEvent).toHaveBeenCalled());
     expect(m.createEvent.mock.calls[0][0]).not.toHaveProperty("endDate");
   });
 
   it("blocks a past date", () => {
-    render(<CreatePage />);
+    render(<CreatePage demo />);
     fireEvent.change(screen.getByLabelText(/Event ends on/), { target: { value: "2020-01-01" } });
     expect(screen.getByRole("button", { name: "Create event" })).toBeDisabled();
   });

@@ -11,6 +11,7 @@ import "../components/MyEvents.css";
 import Icon from "../components/icons";
 import Shell, { type NavItem } from "../components/Shell";
 import { formatEpoch } from "../lib/dates";
+import { reportRemoved } from "../lib/notice";
 import { navigate, type Section } from "../lib/router";
 import { getToken, removeStoredEvent, setStoredEndDate } from "../lib/storage";
 import { useReseat, type ReseatOutcome } from "../lib/useReseat";
@@ -18,13 +19,15 @@ import { useReseat, type ReseatOutcome } from "../lib/useReseat";
 type LoadState =
   | { kind: "loading" }
   | { kind: "no-key" }
-  | { kind: "not-found" }
+  | { kind: "gone" }
+  | { kind: "network" }
   | { kind: "error"; message: string }
   | { kind: "ready" };
 
 function errorState(err: unknown): LoadState {
-  if (err instanceof ApiError && err.status === 401) return { kind: "no-key" };
-  if (err instanceof ApiError && err.status === 404) return { kind: "not-found" };
+  // 404, or 401 for a stored token that no longer matches: the event is gone (deleted or expired).
+  if (err instanceof ApiError && (err.status === 401 || err.status === 404)) return { kind: "gone" };
+  if (err instanceof ApiError && err.status === 0) return { kind: "network" };
   return { kind: "error", message: err instanceof Error ? err.message : "Could not load the event" };
 }
 
@@ -84,6 +87,7 @@ export default function EventPage({
     setSolve,
     setReseat,
   );
+  const [attempt, setAttempt] = useState(0);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -105,7 +109,15 @@ export default function EventPage({
     return () => {
       cancelled = true;
     };
-  }, [eventId, hasToken]);
+  }, [eventId, hasToken, attempt]);
+
+  const gone = state.kind === "gone";
+  useEffect(() => {
+    if (!gone) return;
+    removeStoredEvent(eventId);
+    reportRemoved(1);
+    navigate("#/events");
+  }, [gone, eventId]);
 
   const solveRunId = solve?.runId ?? null;
   const markChanged = useCallback(() => {
@@ -157,13 +169,22 @@ export default function EventPage({
       </Shell>
     );
   }
-  if (state.kind === "not-found") {
+  if (state.kind === "gone") return null;
+  if (state.kind === "network") {
     return (
       <Shell>
         <section className="card" role="alert">
-          <p>Event not found</p>
+          <p>Couldn&apos;t reach the server.</p>
           <p>
-            <a href="#/new">Create a new event</a>
+            <button
+              type="button"
+              onClick={() => {
+                setState({ kind: "loading" });
+                setAttempt((n) => n + 1);
+              }}
+            >
+              Retry
+            </button>
           </p>
         </section>
       </Shell>
