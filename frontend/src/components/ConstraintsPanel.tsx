@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { api, ApiError } from "../api";
 import { hasDeleteConstraint } from "../api/client";
 import type { ConstraintKind, EventView } from "../api/types";
+import GuestPicker from "./GuestPicker";
 import "./ConstraintsPanel.css";
 
 export default function ConstraintsPanel({ event, onChanged }: { event: EventView; onChanged: () => void }) {
@@ -74,30 +75,12 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
     }
   }
 
-  const options = sorted.map((g) => (
-    <option key={g.id} value={g.id}>
-      {`${g.name} · ${g.household ?? "no household"}`}
-    </option>
-  ));
-
   return (
     <section className="card" data-testid="constraints-panel">
       <h2>Step 3 · Rules</h2>
       <div className="cp-form">
-        <label className="cp-field">
-          <span>Guest A</span>
-          <select value={a} onChange={(e) => setA(e.currentTarget.value)} disabled={sending}>
-            <option value="">Choose a guest</option>
-            {options}
-          </select>
-        </label>
-        <label className="cp-field">
-          <span>Guest B</span>
-          <select value={b} onChange={(e) => setB(e.currentTarget.value)} disabled={sending}>
-            <option value="">Choose a guest</option>
-            {options}
-          </select>
-        </label>
+        <GuestPicker label="Guest A" guests={sorted} value={a} onChange={setA} disabled={sending} />
+        <GuestPicker label="Guest B" guests={sorted} value={b} onChange={setB} disabled={sending} />
         <fieldset className="cp-kind">
           <legend>Rule</legend>
           <label>
