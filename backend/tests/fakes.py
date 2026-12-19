@@ -63,6 +63,13 @@ class FakeRepo:
             meta["constraintCount"] = meta.get("constraintCount", 0) - 1
         return True
 
+    def delete_event(self, event_id: str) -> int:
+        pk = event_pk(event_id)
+        keys = [k for k in self.items if k[0] == pk]
+        for k in sorted(keys, key=lambda k: k[1] == "META"):
+            del self.items[k]
+        return len(keys)
+
     def put_solve(self, event_id: str, item: dict) -> None:
         self._put_new(item)
 

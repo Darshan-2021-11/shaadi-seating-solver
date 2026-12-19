@@ -211,6 +211,35 @@ Resources:
       LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-delete-constraint"
       RetentionInDays: 7
 
+  DeleteEventFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-delete-event"
+      Handler: api.delete_event.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+                - dynamodb:BatchWriteItem
+              Resource: !GetAtt DataTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}
+            Method: DELETE
+
+  DeleteEventFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-delete-event"
+      RetentionInDays: 7
+
   StartSolveFunction:
     Type: AWS::Serverless::Function
     Properties:

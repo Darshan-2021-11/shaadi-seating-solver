@@ -1,6 +1,7 @@
 """DynamoDB access (ARCHITECTURE.md §5). The only module that touches boto3 for DynamoDB."""
 
 import os
+import time
 
 import boto3
 from boto3.dynamodb.conditions import Key
@@ -8,6 +9,9 @@ from botocore.exceptions import ClientError
 
 from api.http import to_jsonable
 from seating.models import Problem, problem_from_dicts
+
+BATCH_SIZE = 25
+MAX_UNPROCESSED_RETRIES = 8
 
 
 class ConditionalCheckFailed(Exception):
@@ -114,6 +118,41 @@ class Repo:
             ExpressionAttributeValues={":minus": -1},
         )
         return True
+
+    # AP10
+    def delete_event(self, event_id: str) -> int:
+        """Deletes every item with PK = EVENT#<eventId>, META last. Returns the item count."""
+        kwargs = {
+            "KeyConditionExpression": Key("PK").eq(event_pk(event_id)),
+            "ProjectionExpression": "PK, SK",
+        }
+        keys: list[dict] = []
+        while True:
+            resp = self.table.query(**kwargs)
+            keys.extend({"PK": i["PK"], "SK": i["SK"]} for i in resp.get("Items", []))
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                break
+            kwargs["ExclusiveStartKey"] = lek
+        meta = [k for k in keys if k["SK"] == "META"]
+        rest = [k for k in keys if k["SK"] != "META"]
+        for i in range(0, len(rest), BATCH_SIZE):
+            self._batch_delete(rest[i : i + BATCH_SIZE])
+        if meta:
+            self._batch_delete(meta)
+        return len(keys)
+
+    def _batch_delete(self, keys: list[dict]) -> None:
+        client = self.table.meta.client
+        name = self.table.name
+        request = {name: [{"DeleteRequest": {"Key": k}} for k in keys]}
+        for attempt in range(MAX_UNPROCESSED_RETRIES + 1):
+            resp = client.batch_write_item(RequestItems=request)
+            request = resp.get("UnprocessedItems") or {}
+            if not request:
+                return
+            time.sleep(min(0.05 * (2**attempt), 1.0))
+        raise RuntimeError("BatchWriteItem left unprocessed items after retries")
 
     # AP5 first write
     def put_solve(self, event_id: str, item: dict) -> None:
