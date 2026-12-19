@@ -167,3 +167,16 @@
 .gi-list .field-row button {
   min-height: 44px;
 }
+
+/* Add-guests row and panel sit in their own toolbar, clear of the tab row below. */
+.gi-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: var(--space-4) 0 var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+.gi-toolbar > * {
+  margin: 0;
+}

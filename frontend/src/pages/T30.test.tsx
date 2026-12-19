@@ -129,20 +129,6 @@ describe("recalculate popup", () => {
     await popup();
   });
 
-  it("appears after a guest is pinned", async () => {
-    await open("rules", { constraints: [] });
-    m.pinGuest.mockResolvedValue({ id: "c3", kind: "PIN", guestIds: ["g003"], tableId: "t01" });
-    fireEvent.click(screen.getByLabelText("Pin to table"));
-    const input = screen.getByLabelText("Guest");
-    fireEvent.focus(input);
-    fireEvent.change(input, { target: { value: "Neel Verma" } });
-    fireEvent.click(screen.getByRole("option", { name: /Neel Verma/ }));
-    fireEvent.click(screen.getByLabelText("Table"));
-    fireEvent.click(screen.getByRole("option", { name: /T1/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Pin guest" }));
-    await popup();
-  });
-
   it("does not appear when no plan exists yet", async () => {
     await open("hall", { latestSolve: null });
     m.updateTables.mockResolvedValue({ ...ruled, latestSolve: null, tables: [ruled.tables[0]] });

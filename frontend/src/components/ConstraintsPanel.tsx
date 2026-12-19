@@ -3,16 +3,13 @@ import { api, ApiError } from "../api";
 import { hasDeleteConstraint } from "../api/client";
 import Icon from "./icons";
 import type { ConstraintKind, EventView } from "../api/types";
-import { getToken } from "../lib/storage";
 import GuestPicker from "./GuestPicker";
-import Select from "./Select";
 import RulesInWords from "./RulesInWords";
 import "./ConstraintsPanel.css";
 
-const KIND_HELP: Record<ConstraintKind, string> = {
+const KIND_HELP: Record<"APART" | "TOGETHER", string> = {
   APART: "These two guests will never share a table.",
   TOGETHER: "These two guests will always share a table.",
-  PIN: "This guest, and their household, will sit at the table you choose.",
 };
 
 const KIND_BADGE: Record<ConstraintKind, string> = { APART: "Apart", TOGETHER: "Together", PIN: "Pin" };
@@ -20,8 +17,7 @@ const KIND_BADGE: Record<ConstraintKind, string> = { APART: "Apart", TOGETHER: "
 export default function ConstraintsPanel({ event, onChanged }: { event: EventView; onChanged: () => void }) {
   const [a, setA] = useState("");
   const [b, setB] = useState("");
-  const [tableId, setTableId] = useState("");
-  const [kind, setKind] = useState<ConstraintKind>("APART");
+  const [kind, setKind] = useState<"APART" | "TOGETHER">("APART");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removed, setRemoved] = useState<ReadonlySet<string>>(() => new Set());
@@ -45,23 +41,15 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
     );
   }
 
-  const isPin = kind === "PIN";
-  const canPin = typeof api.pinGuest === "function";
-  const canAdd = isPin ? a !== "" && tableId !== "" && !sending : a !== "" && b !== "" && a !== b && !sending;
+  const canAdd = a !== "" && b !== "" && a !== b && !sending;
 
   async function onAdd() {
     if (!canAdd) return;
     setError(null);
     setSending(true);
     try {
-      if (kind === "PIN") {
-        if (!api.pinGuest) throw new Error("Pinning guests is not available");
-        await api.pinGuest(event.eventId, getToken(event.eventId) ?? "", a, tableId);
-        setTableId("");
-      } else {
-        await api.addConstraint(event.eventId, { kind, guestIds: [a, b] });
-        setB("");
-      }
+      await api.addConstraint(event.eventId, { kind, guestIds: [a, b] });
+      setB("");
       setA("");
       onChanged();
     } catch (err) {
@@ -121,38 +109,19 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
               <Icon name="link" />
               Keep together
             </label>
-            {canPin && (
-              <label className="cp-seg-opt">
-                <input type="radio" name="cp-kind" value="PIN" checked={kind === "PIN"} onChange={() => setKind("PIN")} />
-                <Icon name="pin" />
-                Pin to table
-              </label>
-            )}
           </fieldset>
         </div>
         <p className="cp-help muted">{KIND_HELP[kind]}</p>
         <div className="cp-fields">
-          <GuestPicker label={isPin ? "Guest" : "Guest A"} guests={sorted} value={a} onChange={setA} disabled={sending} />
-          {isPin ? (
-            <Select
-              label="Table"
-              value={tableId}
-              onChange={setTableId}
-              disabled={sending}
-              placeholder="Choose a table"
-              options={event.tables.map((t) => ({
-                value: t.id,
-                label: t.label,
-                hint: `${t.capacity} seats${t.warmth === "warm" ? " · warm" : t.warmth === "draughty" ? " · draughty" : ""}${t.accessible ? " · wheelchair space" : ""}`,
-              }))}
-            />
-          ) : (
-            <GuestPicker label="Guest B" guests={sorted} value={b} onChange={setB} disabled={sending} />
-          )}
+          <GuestPicker label="Guest A" guests={sorted} value={a} onChange={setA} disabled={sending} />
+          <GuestPicker label="Guest B" guests={sorted} value={b} onChange={setB} disabled={sending} />
           <button type="button" className="primary cp-add" disabled={!canAdd} onClick={onAdd}>
-            <Icon name="plus" /> {isPin ? "Pin guest" : "Add rule"}
+            <Icon name="plus" /> Add rule
           </button>
         </div>
+        <p className="cp-help muted" data-testid="pin-hint">
+          Pin guests from the seating plan.
+        </p>
       </div>
       {error && (
         <p className="form-error" role="alert">
