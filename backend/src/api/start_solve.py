@@ -1,8 +1,80 @@
-"""POST /events/{eventId}/solves (stub; replaced by a T04 task)."""
+"""POST /events/{eventId}/solves (ARCHITECTURE.md §6, §7.2, AP5). Starts the solve workflow."""
 
-from api.http import ApiError, handle_errors
+import json
+import os
+import secrets
+from datetime import UTC, datetime
+
+from api.deps import get_repo, get_sfn
+from api.http import ApiError, expires_at, handle_errors, json_response, path_param, require_token
+from api.log import log_event
+from api.repo import event_pk
+from api.views import region, solve_view
+from seating.validate import validate_problem
+
+SEEDS = [1, 2, 3, 4]
+ITERATIONS = 20000
+START_FAILED_MESSAGE = "Could not start the solver workflow"
 
 
 @handle_errors("POST /events/{eventId}/solves")
 def handler(event, context):
-    raise ApiError(501, "NOT_IMPLEMENTED", "Not built yet")
+    event_id = path_param(event, "eventId")
+    repo = get_repo()
+    meta = repo.get_event_meta(event_id)
+    if meta is None:
+        raise ApiError(404, "NOT_FOUND", "Event not found")
+    require_token(event, meta)
+
+    problem = repo.load_problem(event_id)
+    if problem is None:
+        raise ApiError(404, "NOT_FOUND", "Event not found")
+    if not problem.guests:
+        raise ApiError(409, "GUESTS_NOT_IMPORTED", "Import guests before solving.")
+    validate_problem(problem)  # ValidationError -> 422 via handle_errors
+
+    now = datetime.now(UTC)
+    run_id = "r" + now.strftime("%Y%m%dT%H%M%SZ") + "-" + secrets.token_hex(3)
+    item = {
+        "PK": event_pk(event_id),
+        "SK": "SOLVE#" + run_id,
+        "entity": "SOLVE",
+        "runId": run_id,
+        "status": "RUNNING",
+        "executionArn": None,
+        "startedAt": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "finishedAt": None,
+        "result": None,
+        "error": None,
+        "expiresAt": expires_at(),
+    }
+    repo.put_solve(event_id, item)
+
+    execution_input = {
+        "eventId": event_id,
+        "runId": run_id,
+        "seeds": SEEDS,
+        "iterations": ITERATIONS,
+    }
+    try:
+        arn = get_sfn().start_execution(
+            stateMachineArn=os.environ["STATE_MACHINE_ARN"],
+            name=run_id,
+            input=json.dumps(execution_input),
+        )["executionArn"]
+    except Exception as exc:
+        repo.update_solve(
+            event_id,
+            run_id,
+            {
+                "status": "FAILED",
+                "finishedAt": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "error": {"code": "SOLVER_START_FAILED", "message": START_FAILED_MESSAGE},
+            },
+        )
+        raise ApiError(500, "SOLVER_START_FAILED", START_FAILED_MESSAGE) from exc
+
+    repo.update_solve(event_id, run_id, {"executionArn": arn})
+    item["executionArn"] = arn
+    log_event("solve_started", eventId=event_id, runId=run_id, executionArn=arn)
+    return json_response(202, {"solve": solve_view(item, region())})
