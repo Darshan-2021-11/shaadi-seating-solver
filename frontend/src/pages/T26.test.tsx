@@ -52,7 +52,7 @@ const planned: EventView = { ...event, latestSolve: plan };
 const evalOk = { metrics: plan.result!.metrics, score: 9, violations: [] };
 
 function chip(name: string): HTMLElement {
-  return screen.getByText(name).closest("li") as HTMLElement;
+  return within(screen.getByTestId("seating-chart")).getByText(name).closest("li") as HTMLElement;
 }
 function card(label: string): HTMLElement {
   return screen.getByLabelText(`Table ${label}`);
@@ -179,8 +179,10 @@ describe("F4 share", () => {
   it("creates a link and copies <origin>/#/v/<id>?t=<token>", async () => {
     m.getEvent.mockResolvedValue(planned);
     m.shareEvent.mockResolvedValue({ viewToken: "VT123" });
-    render(<EventPage eventId="evT26" section="share" />);
-    expect(await screen.findByTestId("nav-share")).toHaveAttribute("aria-current", "page");
+    render(<EventPage eventId="evT26" section="plan" />);
+    expect(await screen.findByTestId("nav-plan")).toHaveAttribute("aria-current", "page");
+    expect(screen.queryByTestId("nav-share")).toBeNull();
+    fireEvent.click(await screen.findByRole("button", { name: /Share link/ }));
     expect(screen.getByText(/Anyone with this link can view the seating plan, not edit it\. Creating a new link turns off the old one\./)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Create share link/ }));
     const link = `${window.location.origin}/#/v/evT26?t=VT123`;

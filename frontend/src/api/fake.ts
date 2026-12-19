@@ -17,6 +17,7 @@ import type {
   GuestSummary,
   GuestView,
   GuestRow,
+  HallTableInput,
   ImportGuestsResponse,
   EvaluateResponse,
   ParseRulesResponse,
@@ -32,6 +33,7 @@ import type {
   SolveView,
   Tag,
   Violation,
+  Warmth,
 } from "./types";
 
 const DELAY_MS = 150;
@@ -46,6 +48,8 @@ interface FakeEvent {
   event: EventView;
   runs: Map<string, FakeRun>;
   viewToken?: string;
+  /** Highest table number ever issued, so ids are never reused (F8). */
+  maxTableNo?: number;
 }
 
 /** Feature switch for the plain-English rules box. FAKE API only: unset or "1" shows it (so demos keep it), "0" hides it.
@@ -255,7 +259,16 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
   for (const [gid, tid] of pinned) if (present.has(gid) && capOf.has(tid)) place(gid, tid);
   // Re-seat: survivors stay where they were.
   const previous = new Map<string, string>();
-  if (keep) for (const [tid, ids] of Object.entries(keep)) for (const id of ids) previous.set(id, tid);
+  const fromRemoved = new Set<string>();
+  if (keep) {
+    for (const [tid, ids] of Object.entries(keep)) {
+      for (const id of ids) {
+        // F8: guests from a table that no longer exists are placed again like new guests, and count as moved.
+        if (capOf.has(tid)) previous.set(id, tid);
+        else fromRemoved.add(id);
+      }
+    }
+  }
   for (const g of guests) {
     const tid = previous.get(g.id);
     if (!keep || tableOf[g.id] || !tid || !capOf.has(tid)) continue;
@@ -287,7 +300,7 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
   // A few survivors shuffle to make room, like a real re-solve would.
   let moved = 0;
   if (keep) {
-    const addedCount = guests.filter((g) => !previous.has(g.id)).length;
+    const addedCount = guests.filter((g) => !previous.has(g.id) && !fromRemoved.has(g.id)).length;
     const budget = Math.min(2, addedCount);
     for (const t of tables) {
       if (moved >= budget) break;
@@ -305,8 +318,10 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
   const extra: Partial<SolveResult["metrics"]> = {};
   if (pinned.size > 0) extra.pinsKept = [...pinned].filter(([g, t]) => tableOf[g] === t).length;
   if (keep) {
-    extra.guestsAdded = guests.filter((g) => !previous.has(g.id)).length;
-    extra.guestsMoved = guests.filter((g) => previous.has(g.id) && previous.get(g.id) !== tableOf[g.id]).length;
+    extra.guestsAdded = guests.filter((g) => !previous.has(g.id) && !fromRemoved.has(g.id)).length;
+    extra.guestsMoved = guests.filter(
+      (g) => fromRemoved.has(g.id) || (previous.has(g.id) && previous.get(g.id) !== tableOf[g.id]),
+    ).length;
   }
   return {
     bestSeed: 1,
@@ -672,12 +687,100 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
       });
     },
 
-    setTableWarmth(eventId: string, tableId: string, warmth: "warm" | "neutral"): Promise<EventView> {
+    updateTables(eventId: string, token: string, tables: HallTableInput[]): Promise<EventView> {
+      void token;
+      return run("PUT", `/events/${enc(eventId)}/tables`, 200, () => {
+        const fe = load(eventId);
+        const { event } = fe;
+        if (!Array.isArray(tables) || tables.length < 1) {
+          throw new ApiError("INVALID_EVENT", "tables must be a list of at least 1 table", 422);
+        }
+        const labels = new Set<string>();
+        tables.forEach((t, i) => {
+          const label = (t.label ?? "").trim();
+          if (label.length < 1 || label.length > 20) {
+            throw new ApiError("INVALID_EVENT", `tables[${i}].label must be 1-20 characters`, 422);
+          }
+          if (labels.has(label.toLowerCase())) {
+            throw new ApiError("INVALID_EVENT", `Table label "${label}" is used twice`, 422);
+          }
+          labels.add(label.toLowerCase());
+          if (!Number.isInteger(t.capacity) || t.capacity < 2 || t.capacity > 20) {
+            throw new ApiError("INVALID_EVENT", `tables[${i}].capacity must be 2-20`, 422);
+          }
+          if (!["warm", "neutral", "draughty"].includes(t.warmth)) {
+            throw new ApiError("INVALID_EVENT", `tables[${i}].warmth must be warm, neutral or draughty`, 422);
+          }
+          if (t.id !== undefined && !event.tables.some((x) => x.id === t.id)) {
+            throw new ApiError("INVALID_EVENT", `tables[${i}].id ${t.id} is not a table of this event`, 422);
+          }
+        });
+        const ids = tables.filter((t) => t.id !== undefined).map((t) => t.id);
+        if (new Set(ids).size !== ids.length) throw new ApiError("INVALID_EVENT", "A table id is used twice", 422);
+        const seats = tables.reduce((n, t) => n + t.capacity, 0);
+        if (seats > 400) throw new ApiError("INVALID_EVENT", `total seats must be at most 400 (got ${seats})`, 422);
+        if (seats < event.guests.length) {
+          throw new ApiError("NOT_ENOUGH_SEATS", `${event.guests.length} guests for ${seats} seats`, 422);
+        }
+        const chairs = event.guests.filter((g) => g.tags.includes("wheelchair")).length;
+        const accessibleSeats = tables.filter((t) => t.accessible).reduce((n, t) => n + t.capacity, 0);
+        if (accessibleSeats < chairs) {
+          throw new ApiError("NOT_ENOUGH_SEATS", `${chairs} wheelchair users for ${accessibleSeats} accessible seats`, 422);
+        }
+        const nameOf = (id: string) => event.guests.find((g) => g.id === id)?.name ?? id;
+        const kept = new Map(tables.filter((t) => t.id !== undefined).map((t) => [t.id as string, t]));
+        const pins = event.constraints.filter((c) => c.kind === "PIN");
+        for (const old of event.tables) {
+          if (kept.has(old.id)) continue;
+          const pinned = pins.filter((c) => c.tableId === old.id).flatMap((c) => c.guestIds);
+          if (pinned.length > 0) {
+            throw new ApiError(
+              "CONFLICTING_CONSTRAINTS",
+              `Table ${old.label} cannot be removed: ${pinned.map(nameOf).join(", ")} ${pinned.length === 1 ? "is" : "are"} pinned to it`,
+              422,
+            );
+          }
+        }
+        for (const c of pins) {
+          const t = c.tableId ? kept.get(c.tableId) : undefined;
+          if (!t) continue;
+          const g = event.guests.find((x) => x.id === c.guestIds[0]);
+          if (!g) continue;
+          const house = g.household ? event.guests.filter((x) => x.household === g.household) : [g];
+          const there = new Set<string>();
+          for (const p of pins.filter((q) => q.tableId === c.tableId)) {
+            const pg = event.guests.find((x) => x.id === p.guestIds[0]);
+            const pgHouse = pg?.household ? event.guests.filter((x) => x.household === pg.household) : pg ? [pg] : [];
+            for (const m of pgHouse) there.add(m.id);
+          }
+          if (there.size > t.capacity) {
+            throw new ApiError("CONFLICTING_CONSTRAINTS", `${g.name}'s household no longer fits at table ${t.label}`, 422);
+          }
+          if (house.some((m) => m.tags.includes("wheelchair")) && !t.accessible) {
+            throw new ApiError("CONFLICTING_CONSTRAINTS", `${g.name}'s household needs an accessible table, and ${t.label} is not`, 422);
+          }
+          if (house.some((m) => m.tags.includes("elder")) && t.warmth === "draughty") {
+            throw new ApiError("CONFLICTING_CONSTRAINTS", `An elder in ${g.name}'s household is pinned to ${t.label}, which would be draughty`, 422);
+          }
+        }
+        let next = Math.max(fe.maxTableNo ?? 0, ...event.tables.map((t) => Number(/\d+/.exec(t.id)?.[0] ?? 0)));
+        event.tables = tables.map((t) => {
+          const id = t.id ?? "t" + String(++next).padStart(2, "0");
+          return { id, label: t.label.trim(), capacity: t.capacity, warmth: t.warmth, accessible: t.accessible };
+        });
+        fe.maxTableNo = next;
+        return event;
+      });
+    },
+
+    setTableWarmth(eventId: string, tableId: string, warmth: Warmth): Promise<EventView> {
       return run("POST", `/events/${enc(eventId)}/tables/${enc(tableId)}/warmth`, 200, () => {
         const { event } = load(eventId);
         const table = event.tables.find((t) => t.id === tableId);
         if (!table) throw new ApiError("NOT_FOUND", "Table not found", 404);
-        if (table.warmth === "draughty") throw new ApiError("INVALID_EVENT", "Draughty tables have no heater", 422);
+        if (warmth === "draughty" && event.constraints.some((c) => c.kind === "PIN" && c.tableId === tableId && c.guestIds.some((id) => event.guests.find((g) => g.id === id)?.tags.includes("elder")))) {
+          throw new ApiError("CONFLICTING_CONSTRAINTS", "An elder is pinned to this table, so it cannot be draughty", 422);
+        }
         table.warmth = warmth;
         return event;
       });

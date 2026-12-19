@@ -1,8 +1,9 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
-import { t22Event, t22Solve } from "../test/t22Fixtures";
-import LateRsvpPanel from "./LateRsvpPanel";
+import { t22Event } from "../test/t22Fixtures";
+import AddGuestsPanel from "./AddGuestsPanel";
+import type { GuestRow } from "../api/types";
 
 vi.mock("../api", () => ({
   api: { rsvp: vi.fn(), startSolve: vi.fn(), getSolve: vi.fn() },
@@ -12,18 +13,16 @@ vi.mock("../api", () => ({
 const rsvp = api.rsvp as unknown as ReturnType<typeof vi.fn>;
 
 function renderPanel() {
-  return render(
-    <LateRsvpPanel
-      event={t22Event}
-      solve={t22Solve("r1", { t01: ["g001", "g002"], t02: ["g003"] })}
-      onChanged={() => {}}
-      onSolveChange={() => {}}
-      onReseated={() => {}}
-    />,
-  );
+  // The panel hands rows to the Guests section; here the section is replaced by the rsvp mock.
+  const apply = async (add: GuestRow[]) => {
+    await (rsvp as unknown as (...a: unknown[]) => Promise<unknown>)("ev", "tok", { add, remove: [] });
+  };
+  const view = render(<AddGuestsPanel event={t22Event} apply={apply} />);
+  fireEvent.click(screen.getByRole("button", { name: "Add guests" }));
+  return view;
 }
 
-describe("late RSVP household and group comboboxes", () => {
+describe("add guests household and group comboboxes", () => {
   beforeEach(() => rsvp.mockReset());
   afterEach(() => cleanup());
 
@@ -39,7 +38,7 @@ describe("late RSVP household and group comboboxes", () => {
     fireEvent.click(screen.getByRole("option", { name: /Sharma - Dadi/ }));
     expect(household).toHaveValue("Sharma - Dadi");
     expect(screen.getByRole("combobox", { name: "Group" })).toHaveValue("Bride family");
-    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to guest list" }));
     await waitFor(() => expect(rsvp).toHaveBeenCalled());
     expect(rsvp.mock.calls[0][2].add[0]).toMatchObject({ name: "Meera Sharma", household: "Sharma - Dadi", group: "Bride family" });
   });
@@ -59,7 +58,7 @@ describe("late RSVP household and group comboboxes", () => {
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual(["Bride family2 guests", "Groom family1 guest"]);
     fireEvent.change(group, { target: { value: "College friends" } });
     fireEvent.click(screen.getByRole("option", { name: 'Add new group "College friends"' }));
-    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to guest list" }));
     await waitFor(() => expect(rsvp).toHaveBeenCalled());
     expect(rsvp.mock.calls[0][2].add[0]).toMatchObject({ name: "Arun Joshi", household: "Joshi", group: "College friends" });
   });
@@ -72,7 +71,7 @@ describe("late RSVP household and group comboboxes", () => {
     fireEvent.click(elder);
     expect(elder).toBeChecked();
     expect(elder.closest("label")).toHaveClass("lr-toggle", "is-on");
-    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to guest list" }));
     await waitFor(() => expect(rsvp).toHaveBeenCalled());
     expect(rsvp.mock.calls[0][2].add[0]).toMatchObject({ tags: ["elder"], elder: true, wheelchair: false });
   });

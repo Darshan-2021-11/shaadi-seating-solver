@@ -18,7 +18,10 @@ describe("HallPreview heater toggle", () => {
     fireEvent.click(screen.getByRole("button", { name: "Turn heater off at T1" }));
     expect(onToggle).toHaveBeenCalledWith("t_1");
     expect(screen.getByRole("button", { name: "Turn heater on at T2" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button")).toHaveLength(2);
+    // F8: set-warmth accepts draughty, so a draughty tile can be set back to normal too.
+    fireEvent.click(screen.getByRole("button", { name: "Set T3 to normal" }));
+    expect(onToggle).toHaveBeenCalledWith("t_3");
+    expect(screen.getAllByRole("button")).toHaveLength(3);
   });
 
   it("renders no buttons without onToggleWarmth", () => {

@@ -52,11 +52,12 @@ describe("re-seat needed banner", () => {
     return view;
   }
 
-  // The sections render one at a time: add the guest on Late RSVP, then return to the Plan section.
+  // The sections render one at a time: add the guest in the Guests section, then return to the Plan section.
   async function addLateGuest(view: Awaited<ReturnType<typeof openEvent>>) {
-    view.rerender(<EventPage eventId="evT22" section="rsvp" />);
+    view.rerender(<EventPage eventId="evT22" section="guests" />);
+    fireEvent.click(screen.getByRole("button", { name: "Add guests" }));
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Meera Joshi" } });
-    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add to guest list" }));
     await screen.findByTestId("reseat-banner");
     view.rerender(<EventPage eventId="evT22" section="plan" />);
   }
@@ -68,7 +69,7 @@ describe("re-seat needed banner", () => {
 
     await addLateGuest(view);
     const banner = screen.getByTestId("reseat-banner");
-    expect(banner).toHaveTextContent("Guest list or rules changed since this plan. Re-seat to update.");
+    expect(banner).toHaveTextContent("Guest list, rules or hall changed since this plan. Re-seat to update.");
     expect(screen.getByTestId("out-of-date")).toHaveTextContent("Out of date");
 
     m.startSolve.mockResolvedValue(plan2);

@@ -14,6 +14,8 @@ export interface SolveView { runId: string; status: SolveStatus; startedAt: stri
 export interface EventFeatures { aiRules?: boolean; workflowType?: "STANDARD" | "EXPRESS"; }
 export interface EventView { eventId: string; name: string; createdAt: string; tables: TableView[]; guests: GuestView[]; guestSummary: GuestSummary | null; constraints: ConstraintView[]; latestSolve: SolveView | null; /** Feature switches (T21a): aiRules gates the plain-English rules box. */ features?: EventFeatures; /** F7: optional "YYYY-MM-DD" the event ends on. */ endDate?: string | null; /** F7: epoch seconds when all event data is deleted. */ expiresAt?: number; }
 export interface NewTable { label: string; capacity: number; warmth: Warmth; accessible: boolean; }
+/** F8: one row of PUT tables. A row with an existing id keeps it; a row without id is a new table. */
+export interface HallTableInput { id?: string; label: string; capacity: number; warmth: Warmth; accessible: boolean; }
 export interface CreateEventRequest { name: string; tables: NewTable[]; /** F7: optional, today or later (UTC), at most 365 days ahead. */ endDate?: string; }
 export interface CreateEventResponse { eventId: string; editToken: string; event: EventView; }
 export interface ImportGuestsResponse { guestCount: number; summary: GuestSummary; guests: GuestView[]; }
@@ -56,5 +58,7 @@ export interface ApiClient {
   parseRules?(eventId: string, token: string, text: string): Promise<ParseRulesResponse>;
   /** F7 (T23): PATCH /events/{eventId} with {endDate}. Optional, so older clients and mocks stay valid. */
   setEndDate?(eventId: string, token: string, endDate: string): Promise<EventView>;
-  setTableWarmth?(eventId: string, tableId: string, warmth: "warm" | "neutral"): Promise<EventView>;
+  setTableWarmth?(eventId: string, tableId: string, warmth: Warmth): Promise<EventView>;
+  /** F8 (T27a): PUT /events/{eventId}/tables replaces the hall. */
+  updateTables?(eventId: string, token: string, tables: HallTableInput[]): Promise<EventView>;
 }

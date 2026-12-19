@@ -2,13 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import ConstraintsPanel from "../components/ConstraintsPanel";
-import ExportBar from "../components/ExportBar";
-import GuestImportPanel from "../components/GuestImportPanel";
-import HallPreview from "../components/HallPreview";
-import LateRsvpPanel from "../components/LateRsvpPanel";
+import GuestsSection from "../components/GuestsSection";
+import HallSection from "../components/HallSection";
 import ReseatBanner from "../components/ReseatBanner";
 import PlanSection from "../components/PlanSection";
-import SharePanel from "../components/SharePanel";
 import { hasDeleteEvent } from "../api/client";
 import "../components/MyEvents.css";
 import Icon from "../components/icons";
@@ -153,17 +150,6 @@ export default function EventPage({
     navigate("#/");
   }
 
-  async function toggleWarmth(tableId: string) {
-    const table = event?.tables.find((t) => t.id === tableId);
-    if (!table || !api.setTableWarmth) return;
-    try {
-      await api.setTableWarmth(eventId, tableId, table.warmth === "warm" ? "neutral" : "warm");
-      onDataChanged();
-    } catch (err) {
-      setDeleteError(err instanceof Error ? err.message : "Could not change the heater");
-    }
-  }
-
   if (!hasToken || state.kind === "no-key") {
     return (
       <Shell>
@@ -214,9 +200,6 @@ export default function EventPage({
     { id: "guests", label: "Guests", icon: "users", status: String(event.guests.length) },
     { id: "rules", label: "Rules", icon: "link", status: String(event.constraints.length) },
     { id: "plan", label: "Plan", icon: "check", status: planStatus, alert: planStatus === "Out of date" },
-    { id: "rsvp", label: "Late RSVP", icon: "plus" },
-    { id: "export", label: "Export", icon: "print" },
-    ...(api.shareEvent ? [{ id: "share" as const, label: "Share", icon: "share" as const }] : []),
   ];
 
   return (
@@ -248,13 +231,8 @@ export default function EventPage({
             onDismiss={() => setDismissed(true)}
           />
         )}
-        {section === "hall" && (
-          <section className="card" aria-labelledby="step1-heading">
-            <h2 id="step1-heading">Hall</h2>
-            <HallPreview tables={event.tables} onToggleWarmth={api.setTableWarmth ? toggleWarmth : undefined} />
-          </section>
-        )}
-        {section === "guests" && <GuestImportPanel event={event} onChanged={reload} />}
+        {section === "hall" && <HallSection event={event} onSaved={onDataChanged} />}
+        {section === "guests" && <GuestsSection event={event} onChanged={onDataChanged} />}
         {section === "rules" && <ConstraintsPanel event={event} onChanged={onDataChanged} />}
         {section === "plan" && (
           <PlanSection
@@ -265,26 +243,6 @@ export default function EventPage({
             outOfDate={outOfDate}
             tablesUsed={tablesUsed}
           />
-        )}
-        {section === "share" && api.shareEvent && <SharePanel eventId={eventId} />}
-        {section === "rsvp" && (
-          <LateRsvpPanel
-            event={event}
-            solve={solve}
-            onChanged={onDataChanged}
-            onSolveChange={setSolve}
-            onReseated={setReseat}
-          />
-        )}
-        {section === "export" && (
-          <section className="card" aria-labelledby="export-heading">
-            <h2 id="export-heading">Export</h2>
-            {solve?.status === "DONE" ? (
-              <ExportBar event={event} solve={solve} />
-            ) : (
-              <p className="muted">Find a seating plan first, then print table cards or download the CSV here.</p>
-            )}
-          </section>
         )}
       </div>
     </Shell>

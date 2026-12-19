@@ -1,7 +1,7 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { listEvents } from "./storage";
 
-export const SECTIONS = ["hall", "guests", "rules", "plan", "rsvp", "export", "share"] as const;
+export const SECTIONS = ["hall", "guests", "rules", "plan"] as const;
 export type Section = (typeof SECTIONS)[number];
 
 export type Route =
@@ -12,6 +12,15 @@ export type Route =
 
 export function eventHash(eventId: string, section?: Section | null): string {
   return `#/e/${encodeURIComponent(eventId)}${section ? `/${section}` : ""}`;
+}
+
+/** Layout v2 (F9): the old Late RSVP, Export and Share sections moved into Guests and Plan. */
+const LEGACY_SECTIONS: Record<string, Section> = { rsvp: "guests", export: "plan", share: "plan" };
+
+/** The new hash for an old section route, or null when the hash needs no redirect. */
+export function legacyRedirect(hash: string): string | null {
+  const m = /^#\/e\/([^/?#]+)\/(rsvp|export|share)(?:[/?#]|$)/.exec(hash);
+  return m ? `#/e/${m[1]}/${LEGACY_SECTIONS[m[2]]}` : null;
 }
 
 function parseHash(hash: string): Route {
@@ -47,7 +56,11 @@ const getHash = () => window.location.hash;
 
 export function useHashRoute(): Route {
   const hash = useSyncExternalStore(subscribe, getHash, () => "");
-  return parseHash(hash);
+  const redirect = legacyRedirect(hash);
+  useEffect(() => {
+    if (redirect !== null) window.location.replace(redirect);
+  }, [redirect]);
+  return parseHash(redirect ?? hash);
 }
 
 export function navigate(hash: string): void {

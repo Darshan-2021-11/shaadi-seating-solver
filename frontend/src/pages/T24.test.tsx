@@ -47,12 +47,19 @@ describe("sidebar layout", () => {
     expect(within(nav).getByTestId("nav-plan")).toHaveTextContent("Done");
     expect(within(nav).getByTestId("nav-plan")).toHaveAttribute("href", eventHash("evT22", "plan"));
     expect(within(nav).queryByText("Share")).toBeNull();
+    // Layout v2: exactly Hall, Guests, Rules, Plan.
+    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("data-testid"))).toEqual([
+      "nav-hall",
+      "nav-guests",
+      "nav-rules",
+      "nav-plan",
+    ]);
 
     // Header items stay visible; other sections are not rendered.
     expect(screen.getByRole("heading", { name: "T22 wedding" })).toBeInTheDocument();
     expect(screen.getByTestId("deletes-on")).toHaveTextContent("Deletes on");
     expect(screen.getByRole("button", { name: /Delete event/ })).toBeInTheDocument();
-    expect(screen.queryByTestId("export-bar")).toBeNull();
+    expect(screen.queryByTestId("hall-editor")).toBeNull();
     expect(screen.queryByLabelText("Name")).toBeNull();
   });
 

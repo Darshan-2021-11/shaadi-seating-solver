@@ -22,7 +22,7 @@ export default function ReseatBanner({
     <div className="rb" role="status" data-testid="reseat-banner">
       <Icon name="pin" className="rb-icon" />
       <div className="rb-body">
-        <p className="rb-text">Guest list or rules changed since this plan. Re-seat to update.</p>
+        <p className="rb-text">Guest list, rules or hall changed since this plan. Re-seat to update.</p>
         <div className="rb-actions">
           <button type="button" className="primary rb-btn" disabled={busy} onClick={() => onKeepSeats()}>
             Re-seat with fewest moves
