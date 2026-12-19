@@ -104,6 +104,29 @@ def history_events(sfn, arn: str) -> list[dict]:
         kwargs["nextToken"] = token
 
 
+def express_log_events(region: str, group: str, arn: str, wait: float = 60.0) -> list[dict]:
+    """Events of one Express execution from its CloudWatch log group, polled for up to `wait` s."""
+    logs = boto3.client("logs", region_name=region)
+    deadline = time.monotonic() + wait
+    events: list[dict] = []
+    while True:
+        events, kwargs = [], {"logGroupName": group, "filterPattern": f'"{arn}"'}
+        while True:
+            resp = logs.filter_log_events(**kwargs)
+            for ev in resp.get("events", []):
+                try:
+                    events.append(json.loads(ev["message"]))
+                except ValueError:
+                    continue
+            if not resp.get("nextToken"):
+                break
+            kwargs["nextToken"] = resp["nextToken"]
+        done = any(e.get("type") == "ExecutionSucceeded" for e in events)
+        if done or time.monotonic() > deadline:
+            return events
+        time.sleep(3)
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stack", required=True)
@@ -193,9 +216,16 @@ def main() -> int:
         print(f"CHECK {check} PASS")
 
         check = "s5_sfn"
-        desc = sfn.describe_execution(executionArn=arn)
-        expect(desc["status"] == "SUCCEEDED", f"execution status {desc['status']}")
-        events = history_events(sfn, arn)
+        if ":express:" in arn:
+            # Express has no DescribeExecution or history API; read the execution log group.
+            group = f"/aws/vendedlogs/states/{args.stack}-solve"
+            events = express_log_events(args.region, group, arn)
+            types = {e["type"] for e in events}
+            expect("ExecutionSucceeded" in types, f"no ExecutionSucceeded, saw {sorted(types)}")
+        else:
+            desc = sfn.describe_execution(executionArn=arn)
+            expect(desc["status"] == "SUCCEEDED", f"execution status {desc['status']}")
+            events = history_events(sfn, arn)
         n_iter = sum(1 for e in events if e["type"] == "MapIterationSucceeded")
         expect(n_iter == 4, f"{n_iter} MapIterationSucceeded events")
         print(f"CHECK {check} PASS")

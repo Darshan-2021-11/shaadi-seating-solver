@@ -7,11 +7,12 @@ import argparse
 import json
 import sys
 import time
-import urllib.error
 import urllib.request
 from pathlib import Path
 
 import boto3
+
+from demo_e2e import urlopen_retry
 
 FIXTURES = Path(__file__).resolve().parent.parent / "demo" / "fixtures"
 HALL = FIXTURES / "hall-demo.json"
@@ -27,11 +28,7 @@ def request(method: str, url: str, body=None, headers=None):
     hdrs = {"content-type": "application/json"} if data is not None else {}
     hdrs.update(headers or {})
     req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            status, raw = resp.status, resp.read()
-    except urllib.error.HTTPError as exc:
-        status, raw = exc.code, exc.read()
+    status, raw, _ = urlopen_retry(req)
     try:
         parsed = json.loads(raw) if raw else None
     except ValueError:
@@ -89,18 +86,24 @@ def main() -> int:
             solve = body["solve"]
         expect(solve["status"] == "DONE", f"solve ended {solve['status']}")
         result = solve["result"]
+        # the solve result is {tableId: [guest]}; evaluate and save take {guestId: tableId}
+        by_guest = {
+            (g["id"] if isinstance(g, dict) else g): t
+            for t, gs in result["assignment"].items()
+            for g in gs
+        }
         print(f"CHECK {check} PASS")
 
         check = "evaluate_own_assignment"
         status, ev = request(
-            "POST", ev_url + "/evaluate", body={"assignment": result["assignment"]}, headers=auth
+            "POST", ev_url + "/evaluate", body={"assignment": by_guest}, headers=auth
         )
         expect(status == 200, f"status {status}, code {error_code(ev)}")
         expect(ev["score"] == result["score"], f"score {ev['score']} != {result['score']}")
         print(f"CHECK {check} PASS")
 
         check = "evaluate_moved_guest"
-        moved = dict(result["assignment"])
+        moved = dict(by_guest)
         gid = sorted(moved)[0]
         tables = sorted({t for t in moved.values()})
         moved[gid] = next(t for t in tables if t != moved[gid])

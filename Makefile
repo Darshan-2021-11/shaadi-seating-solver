@@ -33,9 +33,12 @@ validate:
 build:
 > cd backend && sam build
 
+WORKFLOW_TYPE ?= EXPRESS
+SOLVER_MEMORY ?= 1769
+
 deploy: build
 > mkdir -p $(HOME)/.cache
-> cd backend && flock -w 900 $(DEPLOY_LOCK) sam deploy --stack-name $(STACK_NAME) --region $(AWS_REGION) --parameter-overrides Stage=$(STAGE) AiRulesEnabled=$(AI_RULES) --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset
+> cd backend && flock -w 900 $(DEPLOY_LOCK) sam deploy --stack-name $(STACK_NAME) --region $(AWS_REGION) --parameter-overrides Stage=$(STAGE) AiRulesEnabled=$(AI_RULES) WorkflowType=$(WORKFLOW_TYPE) SolverMemory=$(SOLVER_MEMORY) --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset
 
 outputs:
 > aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(AWS_REGION) --query "Stacks[0].Outputs" --output table

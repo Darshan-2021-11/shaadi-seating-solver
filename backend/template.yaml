@@ -20,7 +20,20 @@ Parameters:
       - "false"
     Description: Turn on plain-English rules (Bedrock parse function and route). Off by default; with false no Bedrock resource or IAM exists
 
+  WorkflowType:
+    Type: String
+    Default: EXPRESS
+    AllowedValues:
+      - STANDARD
+      - EXPRESS
+    Description: Step Functions type for the solve workflow. EXPRESS is cheaper; STANDARD keeps the API-visible execution history
+  SolverMemory:
+    Type: Number
+    Default: 1769
+    Description: Memory in MB of the solve worker Lambda (tuned in demo/cost-tuning.md)
+
 Conditions:
+  WorkflowExpress: !Equals [!Ref WorkflowType, "EXPRESS"]
   AiRulesOn: !Equals [!Ref AiRulesEnabled, "true"]
 
 Globals:
@@ -118,6 +131,7 @@ Resources:
       Environment:
         Variables:
           AI_RULES_ENABLED: !Ref AiRulesEnabled
+          WORKFLOW_TYPE: !Ref WorkflowType
       Policies:
         - Statement:
             - Effect: Allow
@@ -494,7 +508,7 @@ Resources:
     Properties:
       FunctionName: !Sub "${AWS::StackName}-solve-worker"
       Handler: workflow.solve_worker.handler
-      MemorySize: 1769
+      MemorySize: !Ref SolverMemory
       Timeout: 60
       Policies:
         - Statement:
@@ -555,11 +569,23 @@ Resources:
   SolveStateMachine:
     Type: AWS::Serverless::StateMachine
     Properties:
-      Type: STANDARD
-      Name: !Sub "${AWS::StackName}-solve"
+      Type: !Ref WorkflowType
+      Name: !If
+        - WorkflowExpress
+        - !Sub "${AWS::StackName}-solve-express"
+        - !Sub "${AWS::StackName}-solve"
       DefinitionUri: statemachine/solve.asl.json
       Tracing:
         Enabled: true
+      Logging:
+        !If
+          - WorkflowExpress
+          - Level: ALL
+            IncludeExecutionData: false
+            Destinations:
+              - CloudWatchLogsLogGroup:
+                  LogGroupArn: !GetAtt SolveStateMachineLogGroup.Arn
+          - !Ref AWS::NoValue
       DefinitionSubstitutions:
         PrepareFunctionArn: !GetAtt PrepareFunction.Arn
         SolveWorkerFunctionArn: !GetAtt SolveWorkerFunction.Arn
@@ -574,6 +600,31 @@ Resources:
             FunctionName: !Ref PickBestFunction
         - LambdaInvokePolicy:
             FunctionName: !Ref MarkFailedFunction
+        # ASSUMPTION A-SFNLOGS: AWS accepts only Resource "*" for these log-delivery actions
+        # (Step Functions logging docs); the exception applies to Express only.
+        - !If
+          - WorkflowExpress
+          - Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogDelivery
+                  - logs:GetLogDelivery
+                  - logs:UpdateLogDelivery
+                  - logs:DeleteLogDelivery
+                  - logs:ListLogDeliveries
+                  - logs:PutResourcePolicy
+                  - logs:DescribeResourcePolicies
+                  - logs:DescribeLogGroups
+                Resource: "*"
+          - !Ref AWS::NoValue
+
+  SolveStateMachineLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/vendedlogs/states/${AWS::StackName}-solve"
+      RetentionInDays: 7
 
   BestSelectedQuery:
     Type: AWS::Logs::QueryDefinition

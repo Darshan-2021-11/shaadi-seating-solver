@@ -17,5 +17,8 @@ def handler(event, context):
     require_read_access(event, meta)
     latest = repo.get_latest_solve(event_id)
     view = event_view(meta, guests_item, constraint_items, latest, region())
-    view["features"] = {"aiRules": os.environ.get("AI_RULES_ENABLED") == "true"}
+    view["features"] = {
+        "aiRules": os.environ.get("AI_RULES_ENABLED") == "true",
+        "workflowType": os.environ.get("WORKFLOW_TYPE", "STANDARD"),
+    }
     return json_response(200, {"event": view})

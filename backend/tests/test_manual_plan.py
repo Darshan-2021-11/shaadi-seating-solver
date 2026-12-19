@@ -148,11 +148,11 @@ def test_features_ai_rules(repo, monkeypatch):
             ),
             None,
         )
-        return json.loads(out["body"])["event"]["features"]
+        return json.loads(out["body"])["event"]["features"]["aiRules"]
 
     monkeypatch.delenv("AI_RULES_ENABLED", raising=False)
-    assert get() == {"aiRules": False}
+    assert get() is False
     monkeypatch.setenv("AI_RULES_ENABLED", "false")
-    assert get() == {"aiRules": False}
+    assert get() is False
     monkeypatch.setenv("AI_RULES_ENABLED", "true")
-    assert get() == {"aiRules": True}
+    assert get() is True

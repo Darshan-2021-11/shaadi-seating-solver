@@ -21,9 +21,11 @@ def constraint_view(item) -> dict:
 
 def solve_view(item: dict, region: str) -> dict:
     arn = item.get("executionArn")
+    # Express execution ARNs contain ":express:"; the console uses another details route.
+    route = "express-executions" if arn and ":express:" in arn else "v2/executions"
     console = (
         f"https://{region}.console.aws.amazon.com/states/home?region={region}"
-        f"#/v2/executions/details/{arn}"
+        f"#/{route}/details/{arn}"
         if arn
         else None
     )
