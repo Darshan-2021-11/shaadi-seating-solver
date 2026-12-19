@@ -5,6 +5,8 @@ Seat every wedding guest in seconds: elders near the heaters, wheelchair users a
 - Demo video: TODO(T08)
 - Live app: TODO(T08)
 
+UI inspired by user-supplied reference screenshots (designer unknown). No assets copied.
+
 ## What it does
 
 TODO(T08)
