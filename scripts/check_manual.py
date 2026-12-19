@@ -12,7 +12,7 @@ from pathlib import Path
 
 import boto3
 
-from demo_e2e import urlopen_retry
+from _http import urlopen_retry
 
 FIXTURES = Path(__file__).resolve().parent.parent / "demo" / "fixtures"
 HALL = FIXTURES / "hall-demo.json"

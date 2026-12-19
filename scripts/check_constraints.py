@@ -13,6 +13,8 @@ from pathlib import Path
 
 import boto3
 
+from _http import urlopen_retry
+
 FIXTURES = Path(__file__).resolve().parent.parent / "demo" / "fixtures"
 HALL = FIXTURES / "hall-demo.json"
 CSV = FIXTURES / "sharma-verma-wedding.csv"
@@ -28,11 +30,7 @@ def request(method: str, url: str, body=None, headers=None):
     hdrs = {"content-type": "application/json"} if data is not None else {}
     hdrs.update(headers or {})
     req = urllib.request.Request(url, data=data, method=method, headers=hdrs)
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            status, raw = resp.status, resp.read()
-    except urllib.error.HTTPError as exc:
-        status, raw = exc.code, exc.read()
+    status, raw, _ = urlopen_retry(req)
     try:
         parsed = json.loads(raw) if raw else None
     except ValueError:
