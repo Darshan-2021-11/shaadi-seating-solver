@@ -1,0 +1,55 @@
+{
+  "Comment": "Shaadi Seating Solver: run 4 seeded solvers in parallel and keep the best plan",
+  "StartAt": "Prepare",
+  "States": {
+    "Prepare": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${PrepareFunctionArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 1, "MaxAttempts": 3, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "SolveInParallel"
+    },
+    "SolveInParallel": {
+      "Type": "Map",
+      "ItemsPath": "$.seeds",
+      "MaxConcurrency": 4,
+      "ItemSelector": { "eventId.$": "$.eventId", "iterations.$": "$.iterations", "seed.$": "$$.Map.Item.Value" },
+      "ItemProcessor": {
+        "ProcessorConfig": { "Mode": "INLINE" },
+        "StartAt": "SolveOneSeed",
+        "States": {
+          "SolveOneSeed": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::lambda:invoke",
+            "Parameters": { "FunctionName": "${SolveWorkerFunctionArn}", "Payload.$": "$" },
+            "OutputPath": "$.Payload",
+            "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 1, "MaxAttempts": 3, "BackoffRate": 2 }],
+            "End": true
+          }
+        }
+      },
+      "ResultPath": "$.candidates",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "PickBest"
+    },
+    "PickBest": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${PickBestFunctionArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 1, "MaxAttempts": 3, "BackoffRate": 2 }],
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "End": true
+    },
+    "MarkFailed": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${MarkFailedFunctionArn}", "Payload.$": "$" },
+      "OutputPath": "$.Payload",
+      "Next": "Failed"
+    },
+    "Failed": { "Type": "Fail", "Error": "SolveFailed", "Cause": "See the error field of the SOLVE item in DynamoDB" }
+  }
+}

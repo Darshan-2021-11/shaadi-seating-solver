@@ -1,0 +1,153 @@
+"""DynamoDB access (ARCHITECTURE.md §5). The only module that touches boto3 for DynamoDB."""
+
+import os
+
+import boto3
+from boto3.dynamodb.conditions import Key
+from botocore.exceptions import ClientError
+
+from api.http import to_jsonable
+from seating.models import Problem, problem_from_dicts
+
+
+class ConditionalCheckFailed(Exception):
+    pass
+
+
+def event_pk(event_id: str) -> str:
+    return "EVENT#" + event_id
+
+
+def _conditional(fn, **kwargs):
+    try:
+        return fn(**kwargs)
+    except ClientError as exc:
+        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+            raise ConditionalCheckFailed(str(exc)) from exc
+        raise
+
+
+def constraint_item_to_dict(item: dict) -> dict:
+    return {"id": item["constraintId"], "kind": item["kind"], "guestIds": list(item["guestIds"])}
+
+
+class Repo:
+    def __init__(self, table) -> None:
+        self.table = table
+
+    @classmethod
+    def from_env(cls) -> "Repo":
+        return cls(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))
+
+    # AP1
+    def put_event(self, item: dict) -> None:
+        _conditional(
+            self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
+        )
+
+    def get_event_meta(self, event_id: str) -> dict | None:
+        resp = self.table.get_item(Key={"PK": event_pk(event_id), "SK": "META"})
+        return resp.get("Item")
+
+    # AP2
+    def get_event_items(self, event_id: str) -> tuple[dict | None, dict | None, list[dict]]:
+        kwargs = {
+            "KeyConditionExpression": Key("PK").eq(event_pk(event_id)) & Key("SK").lt("SOLVE#"),
+        }
+        items: list[dict] = []
+        while True:
+            resp = self.table.query(**kwargs)
+            items.extend(resp.get("Items", []))
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                break
+            kwargs["ExclusiveStartKey"] = lek
+        meta = guests = None
+        constraints: list[dict] = []
+        for item in items:
+            sk = item["SK"]
+            if sk == "META":
+                meta = item
+            elif sk == "GUESTS":
+                guests = item
+            elif sk.startswith("CON#"):
+                constraints.append(item)
+        constraints.sort(key=lambda c: (c.get("createdAt", ""), c.get("constraintId", "")))
+        return meta, guests, constraints
+
+    # AP3
+    def put_guests(self, event_id: str, item: dict, guest_count: int) -> None:
+        _conditional(
+            self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
+        )
+        self.table.update_item(
+            Key={"PK": event_pk(event_id), "SK": "META"},
+            UpdateExpression="SET guestCount = :n",
+            ExpressionAttributeValues={":n": guest_count},
+        )
+
+    # AP4
+    def put_constraint(self, event_id: str, item: dict) -> None:
+        _conditional(
+            self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
+        )
+        self.table.update_item(
+            Key={"PK": event_pk(event_id), "SK": "META"},
+            UpdateExpression="ADD constraintCount :one",
+            ExpressionAttributeValues={":one": 1},
+        )
+
+    # AP5 first write
+    def put_solve(self, event_id: str, item: dict) -> None:
+        _conditional(
+            self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
+        )
+
+    # AP5 second write / AP8
+    def update_solve(self, event_id: str, run_id: str, fields: dict) -> None:
+        names: dict[str, str] = {}
+        values: dict[str, object] = {}
+        sets: list[str] = []
+        for i, (key, value) in enumerate(fields.items()):
+            names[f"#f{i}"] = key
+            values[f":v{i}"] = value
+            sets.append(f"#f{i} = :v{i}")
+        _conditional(
+            self.table.update_item,
+            Key={"PK": event_pk(event_id), "SK": "SOLVE#" + run_id},
+            UpdateExpression="SET " + ", ".join(sets),
+            ExpressionAttributeNames=names,
+            ExpressionAttributeValues=values,
+            ConditionExpression="attribute_exists(PK)",
+        )
+
+    # AP6
+    def get_solve(self, event_id: str, run_id: str) -> dict | None:
+        resp = self.table.get_item(Key={"PK": event_pk(event_id), "SK": "SOLVE#" + run_id})
+        return resp.get("Item")
+
+    # AP7
+    def get_latest_solve(self, event_id: str) -> dict | None:
+        resp = self.table.query(
+            KeyConditionExpression=Key("PK").eq(event_pk(event_id))
+            & Key("SK").begins_with("SOLVE#"),
+            ScanIndexForward=False,
+            Limit=1,
+        )
+        items = resp.get("Items", [])
+        return items[0] if items else None
+
+    def load_problem(self, event_id: str) -> Problem | None:
+        meta, guests_item, constraint_items = self.get_event_items(event_id)
+        return problem_from_items(meta, guests_item, constraint_items)
+
+
+def problem_from_items(meta, guests_item, constraint_items) -> Problem | None:
+    if meta is None:
+        return None
+    guests = to_jsonable(guests_item["guests"]) if guests_item else []
+    return problem_from_dicts(
+        to_jsonable(meta["tables"]),
+        guests,
+        [constraint_item_to_dict(c) for c in constraint_items],
+    )

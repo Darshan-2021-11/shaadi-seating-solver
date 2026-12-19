@@ -1,0 +1,1 @@
+# No packages: the code uses the standard library and boto3 from the Lambda runtime.

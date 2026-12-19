@@ -1,0 +1,122 @@
+"""In-memory fakes for handler tests (ARCHITECTURE.md §13)."""
+
+import copy
+import json
+import uuid
+
+from api.repo import ConditionalCheckFailed, event_pk, problem_from_items
+
+
+class FakeRepo:
+    """Same public methods and return shapes as api.repo.Repo, backed by a dict."""
+
+    def __init__(self) -> None:
+        self.items: dict[tuple[str, str], dict] = {}
+
+    def _put_new(self, item: dict) -> None:
+        key = (item["PK"], item["SK"])
+        if key in self.items:
+            raise ConditionalCheckFailed(f"item exists: {key}")
+        self.items[key] = copy.deepcopy(item)
+
+    def _get(self, pk: str, sk: str) -> dict | None:
+        item = self.items.get((pk, sk))
+        return copy.deepcopy(item) if item is not None else None
+
+    def put_event(self, item: dict) -> None:
+        self._put_new(item)
+
+    def get_event_meta(self, event_id: str) -> dict | None:
+        return self._get(event_pk(event_id), "META")
+
+    def get_event_items(self, event_id: str):
+        pk = event_pk(event_id)
+        meta = self._get(pk, "META")
+        guests = self._get(pk, "GUESTS")
+        cons = [
+            copy.deepcopy(v)
+            for (p, sk), v in self.items.items()
+            if p == pk and sk.startswith("CON#")
+        ]
+        cons.sort(key=lambda c: (c.get("createdAt", ""), c.get("constraintId", "")))
+        return meta, guests, cons
+
+    def put_guests(self, event_id: str, item: dict, guest_count: int) -> None:
+        self._put_new(item)
+        meta = self.items.get((event_pk(event_id), "META"))
+        if meta is not None:
+            meta["guestCount"] = guest_count
+
+    def put_constraint(self, event_id: str, item: dict) -> None:
+        self._put_new(item)
+        meta = self.items.get((event_pk(event_id), "META"))
+        if meta is not None:
+            meta["constraintCount"] = meta.get("constraintCount", 0) + 1
+
+    def put_solve(self, event_id: str, item: dict) -> None:
+        self._put_new(item)
+
+    def update_solve(self, event_id: str, run_id: str, fields: dict) -> None:
+        item = self.items.get((event_pk(event_id), "SOLVE#" + run_id))
+        if item is None:
+            raise ConditionalCheckFailed("solve does not exist")
+        item.update(copy.deepcopy(fields))
+
+    def get_solve(self, event_id: str, run_id: str) -> dict | None:
+        return self._get(event_pk(event_id), "SOLVE#" + run_id)
+
+    def get_latest_solve(self, event_id: str) -> dict | None:
+        pk = event_pk(event_id)
+        sks = sorted(sk for (p, sk) in self.items if p == pk and sk.startswith("SOLVE#"))
+        return self._get(pk, sks[-1]) if sks else None
+
+    def load_problem(self, event_id: str):
+        return problem_from_items(*self.get_event_items(event_id))
+
+
+class FakeSfn:
+    """Records start_execution calls. Set fail = True to make it raise."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+        self.fail = False
+
+    def start_execution(self, **kwargs) -> dict:
+        if self.fail:
+            raise RuntimeError("FakeSfn failure")
+        self.calls.append(kwargs)
+        return {
+            "executionArn": "arn:aws:states:ap-south-1:000000000000:execution:fake-solve:"
+            + kwargs.get("name", "")
+        }
+
+
+def make_http_event(
+    method: str,
+    path: str,
+    path_params: dict | None = None,
+    body=None,
+    headers: dict | None = None,
+    raw_body: str | None = None,
+    is_base64: bool = False,
+) -> dict:
+    """HTTP API payload 2.0 event. `body` is JSON-encoded; `raw_body` is sent as is."""
+    if raw_body is not None:
+        text = raw_body
+    elif body is not None:
+        text = json.dumps(body)
+    else:
+        text = None
+    return {
+        "version": "2.0",
+        "routeKey": f"{method} {path}",
+        "rawPath": path,
+        "headers": {k.lower(): v for k, v in (headers or {}).items()},
+        "pathParameters": path_params,
+        "body": text,
+        "isBase64Encoded": is_base64,
+        "requestContext": {
+            "http": {"method": method, "path": path},
+            "requestId": str(uuid.uuid4()),
+        },
+    }
