@@ -1,13 +1,6 @@
 import { useMemo, useState } from "react";
 import type { GuestView } from "../api/types";
-
-function filterGuests(guests: GuestView[], query: string): GuestView[] {
-  const q = query.trim().toLowerCase();
-  if (q === "") return guests;
-  return guests.filter((g) =>
-    [g.name, g.household, g.group].some((v) => v !== null && v.toLowerCase().includes(q)),
-  );
-}
+import { filterGuests } from "./guestFilter";
 
 export default function GuestSearch({ guests }: { guests: GuestView[] }) {
   const [query, setQuery] = useState("");

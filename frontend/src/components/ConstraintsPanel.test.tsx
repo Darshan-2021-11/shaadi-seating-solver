@@ -40,6 +40,13 @@ const withGuests: EventView = {
   guestSummary: { guests: 3, households: 3, groups: 1, elders: 0, wheelchair: 0 },
 };
 
+function pick(label: string, name: string) {
+  const input = screen.getByLabelText(label);
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: name } });
+  fireEvent.click(screen.getByRole("option", { name: new RegExp(name) }));
+}
+
 describe("ConstraintsPanel", () => {
   afterEach(() => cleanup());
 
@@ -57,21 +64,20 @@ describe("ConstraintsPanel", () => {
   it("enables Add rule only when two different guests are chosen", () => {
     render(<ConstraintsPanel event={withGuests} onChanged={() => {}} />);
     const button = screen.getByRole("button", { name: "Add rule" });
-    const selA = screen.getByLabelText("Guest A") as HTMLSelectElement;
-    const selB = screen.getByLabelText("Guest B") as HTMLSelectElement;
-    expect([...selA.options].map((o) => o.textContent)).toEqual([
-      "Choose a guest",
-      "Pinky Sharma · no household",
-      "Ramesh Mama · Ramesh Sharma family",
-      "Suresh Mama · Suresh Sharma family",
+    fireEvent.focus(screen.getByLabelText("Guest A"));
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Pinky Sharma",
+      "Ramesh MamaRamesh Sharma family",
+      "Suresh MamaSuresh Sharma family",
     ]);
+    fireEvent.keyDown(screen.getByLabelText("Guest A"), { key: "Escape" });
     expect(screen.getByLabelText("Keep apart")).toBeChecked();
     expect(button).toBeDisabled();
-    fireEvent.change(selA, { target: { value: "g001" } });
+    pick("Guest A", "Ramesh");
     expect(button).toBeDisabled();
-    fireEvent.change(selB, { target: { value: "g001" } });
+    pick("Guest B", "Ramesh");
     expect(button).toBeDisabled();
-    fireEvent.change(selB, { target: { value: "g004" } });
+    pick("Guest B", "Suresh");
     expect(button).toBeEnabled();
   });
 
@@ -90,8 +96,8 @@ describe("ConstraintsPanel", () => {
     );
     const onChanged = vi.fn();
     render(<ConstraintsPanel event={withGuests} onChanged={onChanged} />);
-    fireEvent.change(screen.getByLabelText("Guest A"), { target: { value: "g001" } });
-    fireEvent.change(screen.getByLabelText("Guest B"), { target: { value: "g004" } });
+    pick("Guest A", "Ramesh");
+    pick("Guest B", "Suresh");
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("A APART rule for g001 and g004 already exists");
     expect(api.addConstraint).toHaveBeenCalledWith("ev1", { kind: "APART", guestIds: ["g001", "g004"] });

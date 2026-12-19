@@ -16,10 +16,6 @@
   flex: 1 1 14rem;
 }
 
-.cp-field select {
-  font-weight: normal;
-  max-width: 100%;
-}
 
 .cp-kind {
   display: flex;
