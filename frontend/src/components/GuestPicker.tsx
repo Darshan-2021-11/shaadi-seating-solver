@@ -1,6 +1,7 @@
-import { useId, useMemo, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import type { GuestView } from "../api/types";
 import { filterGuests } from "./guestFilter";
+import Popover from "./Popover";
 import "./GuestPicker.css";
 
 const MAX_SHOWN = 50;
@@ -17,6 +18,7 @@ export default function GuestPicker({ label, guests, value, onChange, disabled }
   const uid = useId();
   const inputId = `${uid}-input`;
   const listId = `${uid}-list`;
+  const anchor = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -70,7 +72,7 @@ export default function GuestPicker({ label, guests, value, onChange, disabled }
       <label className="gp-label" htmlFor={inputId}>
         {label}
       </label>
-      <div className="gp-box">
+      <div className="gp-box" ref={anchor}>
         <svg className="gp-icon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
           <circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" strokeWidth="2" />
           <path d="M13 13l5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -82,7 +84,7 @@ export default function GuestPicker({ label, guests, value, onChange, disabled }
           role="combobox"
           autoComplete="off"
           aria-expanded={open}
-          aria-controls={listId}
+          aria-controls={open ? listId : undefined}
           aria-autocomplete="list"
           aria-activedescendant={open && shown.length > 0 ? optionId(activeIndex) : undefined}
           placeholder="Search guests"
@@ -101,34 +103,35 @@ export default function GuestPicker({ label, guests, value, onChange, disabled }
           }}
           onKeyDown={onKeyDown}
         />
-        <ul id={listId} className="gp-list" role="listbox" hidden={!open}>
-          {shown.map((g, i) => (
-            <li
-              key={g.id}
-              id={optionId(i)}
-              role="option"
-              aria-selected={g.id === value}
-              className={`gp-option${i === activeIndex ? " is-active" : ""}`}
-              onMouseDown={(e) => e.preventDefault()}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => choose(g)}
-            >
-              <span className="gp-name">{g.name}</span>
-              {g.household && <span className="gp-household">{g.household}</span>}
-            </li>
-          ))}
-          {open && shown.length === 0 && (
-            <li className="gp-note" role="presentation">
-              No guest matches
-            </li>
-          )}
-          {open && more > 0 && (
-            <li className="gp-note" role="presentation">
-              {`${more} more — keep typing`}
-            </li>
-          )}
-        </ul>
       </div>
+      <Popover
+        anchorRef={anchor}
+        open={open}
+        onClose={() => {
+          setOpen(false);
+          setQuery("");
+        }}
+        id={listId}
+      >
+        {shown.map((g, i) => (
+          <div
+            key={g.id}
+            id={optionId(i)}
+            role="option"
+            aria-selected={g.id === value}
+            className={`pop-option gp-option${i === activeIndex ? " is-active" : ""}`}
+            onMouseEnter={() => setActive(i)}
+            onClick={() => choose(g)}
+          >
+            <span className="pop-option-text">
+              <span className="gp-name pop-option-label">{g.name}</span>
+              {g.household && <span className="gp-household pop-option-hint">{g.household}</span>}
+            </span>
+          </div>
+        ))}
+        {shown.length === 0 && <div className="pop-note">No guest matches</div>}
+        {more > 0 && <div className="pop-note">{`${more} more — keep typing`}</div>}
+      </Popover>
     </div>
   );
 }

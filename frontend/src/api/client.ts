@@ -61,7 +61,7 @@ export function createHttpClient(
   onActivity: (e: ActivityEntry) => void,
 ): ApiClient & ConstraintDeleter & EventDeleter {
   async function call<T>(
-    method: "GET" | "POST" | "DELETE",
+    method: "GET" | "POST" | "PATCH" | "DELETE",
     path: string,
     eventId: string | null,
     body?: unknown,
@@ -146,6 +146,8 @@ export function createHttpClient(
           { warmth },
         )
       ).event,
+    setEndDate: async (eventId: string, token: string, endDate: string) =>
+      (await call<{ event: EventView }>("PATCH", `/events/${enc(eventId)}`, eventId, { endDate }, token)).event,
     deleteEvent: (eventId: string, token: string) =>
       call<DeleteEventResponse>("DELETE", `/events/${enc(eventId)}`, eventId, undefined, token),
     deleteConstraint: (eventId: string, constraintId: string) =>

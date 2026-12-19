@@ -30,16 +30,17 @@ const baseEvent: EventView = {
 };
 
 describe("GuestImportPanel", () => {
-  it("shows the summary chips when guests are imported", () => {
+  it("shows the summary tabs when guests are imported", () => {
     const event: EventView = {
       ...baseEvent,
       guests: [{ id: "g001", name: "Kamla Devi (Dadi)", household: "Sharma - Dadi", group: "Bride family", tags: ["elder", "wheelchair"] }],
       guestSummary: { guests: 120, households: 40, groups: 6, elders: 14, wheelchair: 2 },
     };
     render(<GuestImportPanel event={event} onChanged={() => {}} />);
-    expect(screen.getByText("120 guests")).toBeInTheDocument();
-    expect(screen.getByText("2 wheelchair users")).toBeInTheDocument();
-    expect(screen.getByText("See guest list")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "All guests" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "40 households" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "2 wheelchair users" })).toBeInTheDocument();
+    expect(screen.getByText("Kamla Devi (Dadi)")).toBeInTheDocument();
     expect(screen.queryByLabelText("Upload guest CSV")).toBeNull();
   });
 

@@ -5,8 +5,17 @@ import Icon from "./icons";
 import type { ConstraintKind, EventView } from "../api/types";
 import { getToken } from "../lib/storage";
 import GuestPicker from "./GuestPicker";
+import Select from "./Select";
 import RulesInWords from "./RulesInWords";
 import "./ConstraintsPanel.css";
+
+const KIND_HELP: Record<ConstraintKind, string> = {
+  APART: "These two guests will never share a table.",
+  TOGETHER: "These two guests will always share a table.",
+  PIN: "This guest, and their household, will sit at the table you choose.",
+};
+
+const KIND_BADGE: Record<ConstraintKind, string> = { APART: "Apart", TOGETHER: "Together", PIN: "Pin" };
 
 export default function ConstraintsPanel({ event, onChanged }: { event: EventView; onChanged: () => void }) {
   const [a, setA] = useState("");
@@ -91,61 +100,59 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
     <section className="card" data-testid="constraints-panel">
       <h2>Step 3 · Rules</h2>
       <RulesInWords event={event} onChanged={onChanged} />
-      <div className="cp-form">
-        <GuestPicker label={isPin ? "Guest" : "Guest A"} guests={sorted} value={a} onChange={setA} disabled={sending} />
-        {isPin ? (
-          <label className="cp-field cp-table">
-            Table
-            <select value={tableId} onChange={(e) => setTableId(e.target.value)} disabled={sending}>
-              <option value="">Choose a table</option>
-              {event.tables.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <GuestPicker label="Guest B" guests={sorted} value={b} onChange={setB} disabled={sending} />
-        )}
-        <fieldset className="cp-kind">
-          <legend>Rule</legend>
-          <label>
-            <input
-              type="radio"
-              name="cp-kind"
-              value="APART"
-              checked={kind === "APART"}
-              onChange={() => setKind("APART")}
-            />
-            Keep apart
-          </label>
-          <label>
-            <input
-              type="radio"
-              name="cp-kind"
-              value="TOGETHER"
-              checked={kind === "TOGETHER"}
-              onChange={() => setKind("TOGETHER")}
-            />
-            Keep together
-          </label>
-          {canPin && (
-            <label>
+      <div className="cp-builder">
+        <div className="cp-builder-head">
+          <h3 className="cp-builder-title">Add a rule</h3>
+          <fieldset className="cp-seg">
+            <legend>Rule</legend>
+            <label className="cp-seg-opt">
+              <input type="radio" name="cp-kind" value="APART" checked={kind === "APART"} onChange={() => setKind("APART")} />
+              <Icon name="apart" />
+              Keep apart
+            </label>
+            <label className="cp-seg-opt">
               <input
                 type="radio"
                 name="cp-kind"
-                value="PIN"
-                checked={kind === "PIN"}
-                onChange={() => setKind("PIN")}
+                value="TOGETHER"
+                checked={kind === "TOGETHER"}
+                onChange={() => setKind("TOGETHER")}
               />
-              Pin to table
+              <Icon name="link" />
+              Keep together
             </label>
+            {canPin && (
+              <label className="cp-seg-opt">
+                <input type="radio" name="cp-kind" value="PIN" checked={kind === "PIN"} onChange={() => setKind("PIN")} />
+                <Icon name="pin" />
+                Pin to table
+              </label>
+            )}
+          </fieldset>
+        </div>
+        <p className="cp-help muted">{KIND_HELP[kind]}</p>
+        <div className="cp-fields">
+          <GuestPicker label={isPin ? "Guest" : "Guest A"} guests={sorted} value={a} onChange={setA} disabled={sending} />
+          {isPin ? (
+            <Select
+              label="Table"
+              value={tableId}
+              onChange={setTableId}
+              disabled={sending}
+              placeholder="Choose a table"
+              options={event.tables.map((t) => ({
+                value: t.id,
+                label: t.label,
+                hint: `${t.capacity} seats${t.warmth === "warm" ? " · warm" : t.warmth === "draughty" ? " · draughty" : ""}${t.accessible ? " · wheelchair space" : ""}`,
+              }))}
+            />
+          ) : (
+            <GuestPicker label="Guest B" guests={sorted} value={b} onChange={setB} disabled={sending} />
           )}
-        </fieldset>
-        <button type="button" className="primary" disabled={!canAdd} onClick={onAdd}>
-          {isPin ? "Pin guest" : "Add rule"}
-        </button>
+          <button type="button" className="primary cp-add" disabled={!canAdd} onClick={onAdd}>
+            <Icon name="plus" /> {isPin ? "Pin guest" : "Add rule"}
+          </button>
+        </div>
       </div>
       {error && (
         <p className="form-error" role="alert">
@@ -168,10 +175,11 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
                   : `Keep together: ${nx} ↔ ${ny}`;
             const cls = c.kind === "PIN" ? "cp-pin" : c.kind === "APART" ? "cp-apart" : "cp-together";
             return (
-              <li key={c.id} className={cls}>
-                <span className="cp-rule-text">
-                  <Icon name={c.kind === "PIN" ? "pin" : c.kind === "APART" ? "apart" : "link"} /> {text}
+              <li key={c.id} className={`cp-rule ${cls}`}>
+                <span className="cp-badge">
+                  <Icon name={c.kind === "PIN" ? "pin" : c.kind === "APART" ? "apart" : "link"} /> {KIND_BADGE[c.kind]}
                 </span>
+                <span className="cp-rule-text">{text}</span>
                 <button
                   type="button"
                   className="cp-remove"
@@ -179,7 +187,7 @@ export default function ConstraintsPanel({ event, onChanged }: { event: EventVie
                   disabled={removing !== null}
                   onClick={() => onRemove(c.id)}
                 >
-                  Remove
+                  <Icon name="x" /> Remove
                 </button>
               </li>
             );

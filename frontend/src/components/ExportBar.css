@@ -19,6 +19,9 @@
 }
 
 @media print {
+  :root {
+    color-scheme: light;
+  }
   #root {
     display: none !important;
   }
@@ -33,43 +36,82 @@
     color: #000;
     background: #fff;
   }
-  .print-table-card {
+  .print-tables {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5mm 6mm;
+    align-items: start;
     break-after: page;
     page-break-after: always;
-    padding: 6mm;
   }
-  .ptc-event {
-    margin: 0;
-    font-size: 12pt;
+  .print-table-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border: 0.45mm solid #000;
+    padding: 1mm;
+  }
+  .ptc-inner {
+    border: 0.45mm solid #000;
+    padding: 3mm 5mm 2mm;
+  }
+  .ptc-head {
+    text-align: center;
+    border-bottom: 0.3mm solid #000;
+    padding-bottom: 2mm;
+  }
+  .ptc-kicker {
+    font-size: 8pt;
+    letter-spacing: 0.4em;
+    text-indent: 0.4em;
+    text-transform: uppercase;
+    font-weight: 600;
   }
   .ptc-label {
-    margin: 2mm 0;
-    font-size: 72pt;
+    margin: 0;
+    font-size: 28pt;
     line-height: 1;
-    font-weight: 800;
+    font-weight: 900;
+    letter-spacing: -0.03em;
   }
   .ptc-markers {
-    margin: 0 0 6mm;
-    font-size: 16pt;
+    margin: 1mm 0 0;
+    font-size: 8pt;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
     font-weight: 600;
-    border-bottom: 1.5pt solid #000;
-    padding-bottom: 3mm;
+  }
+  .print-table-card {
+    line-height: 1.15;
   }
   .ptc-guests {
     list-style: none;
     margin: 0;
     padding: 0;
-    font-size: 16pt;
+    font-size: 10pt;
+    font-weight: 600;
   }
   .ptc-guests li {
     display: flex;
     justify-content: space-between;
-    gap: 8mm;
-    padding: 1.5mm 0;
-    border-bottom: 0.5pt solid #999;
+    align-items: baseline;
+    gap: 4mm;
+    padding: 0.7mm 0;
+    border-bottom: 0.15mm solid #bbb;
   }
   .ptc-group {
-    font-size: 12pt;
+    font-size: 7pt;
+    font-weight: 400;
+    color: #444;
+    text-align: right;
+  }
+  .ptc-foot,
+  .ppc-foot {
+    margin: 2mm 0 0;
+    font-size: 6.5pt;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #444;
+    text-align: center;
   }
   .print-place-page {
     break-after: page;
@@ -87,7 +129,7 @@
   }
   .print-place-card {
     box-sizing: border-box;
-    border: 0.5pt dashed #000;
+    border: 0.3mm dashed #666;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -97,13 +139,16 @@
     overflow: hidden;
   }
   .ppc-name {
-    font-size: 15pt;
-    font-weight: 800;
-    line-height: 1.15;
+    font-size: 17pt;
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
   }
   .ppc-table {
-    margin-top: 2mm;
-    font-size: 11pt;
+    margin-top: 1.5mm;
+    font-size: 12pt;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
     font-weight: 600;
   }
 }

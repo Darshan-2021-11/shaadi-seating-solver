@@ -2,35 +2,27 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api";
 import type { EventView, GuestRow, SolveView, Tag } from "../api/types";
 import { parseRsvpCsv, toRow } from "../lib/rsvpRows";
+import { useReseat, type ReseatOutcome } from "../lib/useReseat";
 import { getToken } from "../lib/storage";
+import Combobox from "./Combobox";
 import GuestPicker from "./GuestPicker";
 import Icon from "./icons";
+import type { SelectOption } from "./Select";
 import "./LateRsvpPanel.css";
 
-const POLL_MS = 1000;
-const POLL_LIMIT_MS = 90_000;
-const NEW_GROUP = "__new__";
+export type { ReseatOutcome };
 
 interface Draft {
   key: number;
   name: string;
   household: string;
   group: string;
-  newGroup: string;
   elder: boolean;
   wheelchair: boolean;
 }
 
-export interface ReseatOutcome {
-  runId: string;
-  moved: Set<string>;
-  added: Set<string>;
-  movedCount: number;
-  addedCount: number;
-}
-
 function blank(key: number): Draft {
-  return { key, name: "", household: "", group: "", newGroup: "", elder: false, wheelchair: false };
+  return { key, name: "", household: "", group: "", elder: false, wheelchair: false };
 }
 
 function describe(c: EventView["constraints"][number], nameOf: (id: string) => string, tableLabel: (id: string) => string): string {
@@ -38,10 +30,6 @@ function describe(c: EventView["constraints"][number], nameOf: (id: string) => s
   if (c.kind === "PIN") return `Pinned: ${nameOf(x)} → ${tableLabel(c.tableId ?? "")}`;
   const word = c.kind === "APART" ? "Keep apart" : "Keep together";
   return `${word}: ${nameOf(x)} ↔ ${nameOf(y ?? "")}`;
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((r) => setTimeout(r, ms));
 }
 
 export default function LateRsvpPanel({
@@ -65,23 +53,48 @@ export default function LateRsvpPanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ added: number; removed: number; rules: string[] } | null>(null);
-  const [dirty, setDirty] = useState(false);
-  const [reseating, setReseating] = useState(false);
-  const [reseatError, setReseatError] = useState<string | null>(null);
-  const [outcome, setOutcome] = useState<ReseatOutcome | null>(null);
+  const [dirtyFor, setDirtyFor] = useState<string | null>(null);
   const alive = useRef(true);
-
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
     };
   }, []);
+  const reseat = useReseat(event, solve, onSolveChange, onReseated);
+  const reseating = reseat.reseating !== null;
+  const dirty = dirtyFor !== null && solve?.runId === dirtyFor;
 
-  const groups = useMemo(
-    () => [...new Set(event.guests.map((g) => g.group).filter((g): g is string => g !== null))].sort(),
-    [event.guests],
-  );
+  const households = useMemo(() => {
+    const map = new Map<string, { name: string; members: number; groups: Map<string, number> }>();
+    for (const g of event.guests) {
+      const name = g.household?.trim();
+      if (!name) continue;
+      const e = map.get(name.toLowerCase()) ?? { name, members: 0, groups: new Map<string, number>() };
+      e.members += 1;
+      if (g.group) e.groups.set(g.group, (e.groups.get(g.group) ?? 0) + 1);
+      map.set(name.toLowerCase(), e);
+    }
+    return [...map.values()]
+      .sort((x, y) => x.name.localeCompare(y.name))
+      .map((e) => {
+        const top = [...e.groups.entries()].sort((x, y) => y[1] - x[1])[0]?.[0] ?? null;
+        const opt: SelectOption & { group: string | null } = {
+          value: e.name,
+          label: e.name,
+          hint: `${e.members} ${e.members === 1 ? "member" : "members"}${top ? ` · ${top}` : ""}`,
+          group: top,
+        };
+        return opt;
+      });
+  }, [event.guests]);
+  const groups = useMemo<SelectOption[]>(() => {
+    const counts = new Map<string, number>();
+    for (const g of event.guests) if (g.group) counts.set(g.group, (counts.get(g.group) ?? 0) + 1);
+    return [...counts.entries()]
+      .sort((x, y) => x[0].localeCompare(y[0]))
+      .map(([name, n]) => ({ value: name, label: name, hint: `${n} ${n === 1 ? "guest" : "guests"}` }));
+  }, [event.guests]);
   const sorted = useMemo(() => [...event.guests].sort((a, b) => a.name.localeCompare(b.name)), [event.guests]);
   const available = useMemo(() => sorted.filter((g) => !leaving.includes(g.id)), [sorted, leaving]);
   const nameOf = (id: string) => event.guests.find((g) => g.id === id)?.name ?? id;
@@ -101,8 +114,7 @@ export default function LateRsvpPanel({
         const tags = new Set<Tag>();
         if (d.elder) tags.add("elder");
         if (d.wheelchair) tags.add("wheelchair");
-        const group = d.group === NEW_GROUP ? d.newGroup : d.group;
-        return toRow(d.name, d.household, group, tags);
+        return toRow(d.name, d.household, d.group, tags);
       });
   }
 
@@ -133,8 +145,8 @@ export default function LateRsvpPanel({
         return c ? describe(c, nameOf, tableLabel) : id;
       });
       setResult({ added: res.added.length, removed: res.removed.length, rules });
-      setDirty(true);
-      setOutcome(null);
+      setDirtyFor(solve?.runId ?? null);
+      reseat.clearOutcome();
       setDrafts([blank(nextKey.current++)]);
       setCsv("");
       setLeaving([]);
@@ -146,60 +158,8 @@ export default function LateRsvpPanel({
     }
   }
 
-  async function onReseat() {
-    if (!solve || solve.status !== "DONE" || !solve.result) return;
-    const prev = solve;
-    setReseatError(null);
-    setReseating(true);
-    try {
-      let s = await api.startSolve(event.eventId, { keepSeatsFrom: prev.runId });
-      onSolveChange(s);
-      const deadline = Date.now() + POLL_LIMIT_MS;
-      while (alive.current && s.status === "RUNNING" && Date.now() < deadline) {
-        await sleep(POLL_MS);
-        try {
-          s = await api.getSolve(event.eventId, s.runId);
-        } catch {
-          // transient: keep polling
-        }
-        if (alive.current) onSolveChange(s);
-      }
-      if (!alive.current) return;
-      if (s.status === "FAILED") {
-        setReseatError(s.error?.message ?? "The solver failed.");
-      } else if (s.status === "DONE" && s.result) {
-        const before = new Map<string, string>();
-        for (const [tid, ids] of Object.entries(prev.result?.assignment ?? {})) for (const id of ids) before.set(id, tid);
-        const moved = new Set<string>();
-        const added = new Set<string>();
-        for (const [tid, ids] of Object.entries(s.result.assignment)) {
-          for (const id of ids) {
-            const was = before.get(id);
-            if (was === undefined) added.add(id);
-            else if (was !== tid) moved.add(id);
-          }
-        }
-        const o: ReseatOutcome = {
-          runId: s.runId,
-          moved,
-          added,
-          movedCount: s.result.metrics.guestsMoved ?? moved.size,
-          addedCount: s.result.metrics.guestsAdded ?? added.size,
-        };
-        setOutcome(o);
-        setDirty(false);
-        onReseated(o);
-      } else {
-        setReseatError("Still working. Please try again in a moment.");
-      }
-    } catch (err) {
-      if (alive.current) setReseatError(err instanceof Error ? err.message : "Could not start the solver.");
-    } finally {
-      if (alive.current) setReseating(false);
-    }
-  }
-
   const canReseat = solve.status === "DONE" && !reseating && !busy;
+  const outcome = reseat.outcome;
 
   return (
     <section className="card lr" data-testid="late-rsvp" aria-labelledby="lr-heading">
@@ -226,36 +186,46 @@ export default function LateRsvpPanel({
                 Name
                 <input type="text" value={d.name} maxLength={60} disabled={busy} onChange={(e) => patch(d.key, { name: e.target.value })} />
               </label>
-              <label className="lr-field">
-                Household (family)
-                <input type="text" value={d.household} maxLength={40} disabled={busy} onChange={(e) => patch(d.key, { household: e.target.value })} />
-              </label>
-              <label className="lr-field">
-                Group
-                <select value={d.group} disabled={busy} onChange={(e) => patch(d.key, { group: e.target.value })}>
-                  <option value="">No group</option>
-                  {groups.map((g) => (
-                    <option key={g} value={g}>
-                      {g}
-                    </option>
-                  ))}
-                  <option value={NEW_GROUP}>New group…</option>
-                </select>
-              </label>
-              {d.group === NEW_GROUP && (
-                <label className="lr-field">
-                  New group name
-                  <input type="text" value={d.newGroup} maxLength={40} disabled={busy} onChange={(e) => patch(d.key, { newGroup: e.target.value })} />
+              <Combobox
+                label="Household (family)"
+                noun="household"
+                value={d.household}
+                options={households}
+                maxLength={40}
+                disabled={busy}
+                placeholder="Pick or type a family"
+                onChange={(text, picked) => {
+                  const g = (picked as (SelectOption & { group?: string | null }) | null)?.group;
+                  patch(d.key, g ? { household: text, group: g } : { household: text });
+                }}
+              />
+              <Combobox
+                label="Group"
+                noun="group"
+                value={d.group}
+                options={groups}
+                maxLength={40}
+                disabled={busy}
+                placeholder="Pick or type a group"
+                onChange={(text) => patch(d.key, { group: text })}
+              />
+              <div className="lr-toggles" role="group" aria-label="Tags">
+                <label className={d.elder ? "lr-toggle is-on" : "lr-toggle"}>
+                  <input type="checkbox" checked={d.elder} disabled={busy} onChange={(e) => patch(d.key, { elder: e.target.checked })} />
+                  <Icon name="elder" />
+                  Elder
                 </label>
-              )}
-              <label className="lr-check">
-                <input type="checkbox" checked={d.elder} disabled={busy} onChange={(e) => patch(d.key, { elder: e.target.checked })} />
-                Elder
-              </label>
-              <label className="lr-check">
-                <input type="checkbox" checked={d.wheelchair} disabled={busy} onChange={(e) => patch(d.key, { wheelchair: e.target.checked })} />
-                Wheelchair user
-              </label>
+                <label className={d.wheelchair ? "lr-toggle is-on" : "lr-toggle"}>
+                  <input
+                    type="checkbox"
+                    checked={d.wheelchair}
+                    disabled={busy}
+                    onChange={(e) => patch(d.key, { wheelchair: e.target.checked })}
+                  />
+                  <Icon name="wheelchair" />
+                  Wheelchair user
+                </label>
+              </div>
               {drafts.length > 1 && (
                 <button type="button" className="lr-small" disabled={busy} onClick={() => setDrafts((ds) => ds.filter((x) => x.key !== d.key))}>
                   Remove row
@@ -301,7 +271,7 @@ export default function LateRsvpPanel({
         <button type="button" className="primary" disabled={busy || reseating} onClick={() => void onUpdate()}>
           Update guest list
         </button>
-        <button type="button" disabled={!canReseat} onClick={() => void onReseat()}>
+        <button type="button" disabled={!canReseat} onClick={() => void reseat.keepSeats()}>
           Re-seat with fewest moves
         </button>
         {dirty && !reseating && <span className="muted">The guest list changed. Re-seat to place everyone.</span>}
@@ -332,9 +302,9 @@ export default function LateRsvpPanel({
           <span className="lr-spinner" aria-hidden="true" /> Re-seating with the fewest moves…
         </p>
       )}
-      {reseatError && (
+      {reseat.error && (
         <p className="form-error" role="alert">
-          {reseatError}
+          {reseat.error}
         </p>
       )}
       {outcome && !reseating && (

@@ -1,0 +1,154 @@
+/* Portal popovers: fixed to the viewport and above every card, step and sticky banner. */
+.pop {
+  position: fixed;
+  z-index: 1000;
+  margin: 0;
+  padding: var(--space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 2px solid var(--yellow);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+}
+
+.pop-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  color: var(--text);
+  min-height: 40px;
+}
+
+.pop-option-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pop-option-label {
+  overflow-wrap: anywhere;
+}
+
+.pop-option-hint {
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.pop-option[aria-selected="true"] .pop-option-label {
+  font-weight: 800;
+}
+
+.pop-option .ic {
+  flex: none;
+}
+
+.pop-option.is-create .pop-option-label {
+  color: var(--yellow);
+}
+
+/* The active option is yellow, so everything in it goes dark. */
+.pop-option.is-active,
+.pop-option.is-active .pop-option-label,
+.pop-option.is-active.is-create .pop-option-label {
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.pop-option.is-active .pop-option-hint {
+  color: #2b2b2b;
+}
+
+.pop-note {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+/* Shared field chrome for Select and Combobox */
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1 1 14rem;
+}
+
+.ui-label {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}
+
+.ui-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ui-control .ui-input,
+.ui-trigger {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.55rem 2.4rem 0.55rem 0.8rem;
+  border: 2px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--field);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-md);
+  font-weight: 400;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.ui-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.ui-trigger:hover:not(:disabled),
+.ui-control .ui-input:hover:not(:disabled) {
+  border-color: var(--yellow);
+  color: var(--text);
+}
+
+.ui-trigger:focus-visible,
+.ui-control .ui-input:focus {
+  outline: none;
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 3px rgba(255, 214, 10, 0.3);
+}
+
+.ui-trigger[aria-expanded="true"] {
+  border-color: var(--yellow);
+}
+
+.ui-placeholder {
+  color: var(--muted);
+}
+
+.ui-chevron {
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.ui-trigger .ui-chevron {
+  position: static;
+  transform: none;
+  flex: none;
+}

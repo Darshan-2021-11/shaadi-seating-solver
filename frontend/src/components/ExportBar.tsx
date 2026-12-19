@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import type { EventView, SolveView, TableView } from "../api/types";
 import { buildCsv, csvFilename, seatedRows, type Row } from "../lib/exportData";
+import { formatDay } from "../lib/dates";
 import Icon from "./icons";
 import "./ExportBar.css";
 
@@ -30,29 +31,38 @@ function PrintSection({ event, rows }: { event: EventView; rows: Row[] }) {
   const cards = rows.flatMap((r) => r.guests.map((g) => ({ guest: g, table: r.table })));
   const pages: (typeof cards)[] = [];
   for (let i = 0; i < cards.length; i += PLACE_CARDS_PER_PAGE) pages.push(cards.slice(i, i + PLACE_CARDS_PER_PAGE));
+  const footer = [event.name, event.endDate ? formatDay(event.endDate) : null].filter(Boolean).join(" · ");
   return (
     <div className="print-root" data-testid="print-section">
-      {rows.map(({ table, guests }) => (
-        <section className="print-table-card" key={table.id} data-testid="table-card">
-          <p className="ptc-event">{event.name}</p>
-          <h2 className="ptc-label">{table.label}</h2>
-          <p className="ptc-markers">{markers(table).join(" / ") || "Standard table"}</p>
-          <ul className="ptc-guests">
-            {guests.map((g) => (
-              <li key={g.id}>
-                <span className="ptc-name">{g.name}</span>
-                {g.group && <span className="ptc-group">{g.group}</span>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      <div className="print-tables">
+        {rows.map(({ table, guests }) => (
+          <section className="print-table-card" key={table.id} data-testid="table-card">
+            <div className="ptc-inner">
+              <header className="ptc-head">
+                <span className="ptc-kicker">Table</span>
+                <h2 className="ptc-label">{table.label}</h2>
+                <p className="ptc-markers">{markers(table).join(" / ") || "Standard table"}</p>
+              </header>
+              <ul className="ptc-guests">
+                {guests.map((g) => (
+                  <li key={g.id}>
+                    <span className="ptc-name">{g.name}</span>
+                    {g.group && <span className="ptc-group">{g.group}</span>}
+                  </li>
+                ))}
+              </ul>
+              <p className="ptc-foot">{footer}</p>
+            </div>
+          </section>
+        ))}
+      </div>
       {pages.map((page, i) => (
         <section className="print-place-page" key={i}>
           {page.map(({ guest, table }) => (
             <div className="print-place-card" key={guest.id} data-testid="place-card">
               <span className="ppc-name">{guest.name}</span>
               <span className="ppc-table">{table.label}</span>
+              <span className="ppc-foot">{footer}</span>
             </div>
           ))}
         </section>

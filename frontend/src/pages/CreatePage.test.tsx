@@ -7,7 +7,7 @@ import { sampleEvent, sampleSolve } from "../test/sampleSolve";
 import CreatePage from "./CreatePage";
 import EventPage from "./EventPage";
 
-vi.mock("../api", () => ({ api: { createEvent: vi.fn(), getEvent: vi.fn() }, ApiError: Error }));
+vi.mock("../api", () => ({ api: { createEvent: vi.fn(), getEvent: vi.fn() }, ApiError: Error, API_MODE: "http" }));
 
 afterEach(() => cleanup());
 
@@ -41,7 +41,7 @@ describe("EventPage tables used", () => {
     const event: EventView = { ...sampleEvent, eventId: "evTU", latestSolve: solve };
     vi.mocked(api.getEvent).mockResolvedValue(event);
     window.localStorage.setItem("shaadi.token.evTU", "tok");
-    render(<EventPage eventId="evTU" />);
+    render(<EventPage eventId="evTU" section="plan" />);
     expect(await screen.findByTestId("tables-used")).toHaveTextContent(
       `tables used ${solve.result!.metrics.tablesUsed} of ${event.tables.length}`,
     );

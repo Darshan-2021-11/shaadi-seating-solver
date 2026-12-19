@@ -32,29 +32,91 @@
   padding-bottom: 0.45rem;
 }
 
-.gi-chips {
+.gi-tabs {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
   margin: 0 0 var(--space-4);
-  padding: 0;
-  list-style: none;
 }
 
-.gi-chip {
-  padding: 0.3rem 0.85rem;
+.gi-tab {
+  min-height: 40px;
+  padding: 0.3rem 0.95rem;
+  border: 2px solid var(--border-strong);
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-strong);
   background: var(--surface-2);
-  font-family: var(--font-display);
-  font-weight: 500;
+  color: var(--text);
   font-size: var(--fs-sm);
+  letter-spacing: 0.02em;
 }
 
-.gi-chip:first-child {
-  border-color: var(--accent);
-  background: var(--accent);
+.gi-tab:hover:not(:disabled) {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.gi-tab[aria-selected="true"],
+.gi-tab[aria-selected="true"]:hover:not(:disabled) {
+  border-color: var(--yellow);
+  background: var(--yellow);
   color: var(--on-yellow);
+}
+
+.gt-search button {
+  min-height: 44px;
+}
+
+.gt-buckets {
+  list-style: none;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--space-3);
+  max-height: 420px;
+  overflow: auto;
+}
+
+.gt-bucket {
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+}
+
+.gt-bucket-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-2);
+}
+
+.gt-bucket-name {
+  font-family: var(--font-display);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.gt-bucket-size {
+  flex: none;
+  font-size: var(--fs-xs);
+  color: var(--muted);
+}
+
+.gt-members {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.gt-member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 2px 0;
 }
 
 .gi-table-wrap {
@@ -100,18 +162,6 @@
 
 .gi-list tbody tr:last-child td {
   border-bottom: 0;
-}
-
-.gi-list summary {
-  cursor: pointer;
-  width: fit-content;
-  font-family: var(--font-display);
-  font-weight: 500;
-  color: var(--accent-soft);
-}
-
-.gi-list summary:hover {
-  color: var(--text);
 }
 
 .gi-list .field-row button {

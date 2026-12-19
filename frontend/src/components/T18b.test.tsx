@@ -87,6 +87,11 @@ function pick(label: string, name: string) {
   fireEvent.click(screen.getByRole("option", { name: new RegExp(name) }));
 }
 
+function pickTable(label: string) {
+  fireEvent.click(screen.getByLabelText("Table"));
+  fireEvent.click(screen.getByRole("option", { name: new RegExp(`^${label}`) }));
+}
+
 describe("pins", () => {
   beforeEach(() => {
     for (const f of Object.values(m)) f.mockReset();
@@ -99,7 +104,7 @@ describe("pins", () => {
     render(<ConstraintsPanel event={event} onChanged={onChanged} />);
     fireEvent.click(screen.getByLabelText("Pin to table"));
     pick("Guest", "Kamla");
-    fireEvent.change(screen.getByLabelText("Table"), { target: { value: "t01" } });
+    pickTable("T1");
     fireEvent.click(screen.getByRole("button", { name: "Pin guest" }));
     await waitFor(() => expect(onChanged).toHaveBeenCalled());
     expect(m.pinGuest).toHaveBeenCalledWith("ev1", expect.any(String), "g001", "t01");
@@ -110,7 +115,7 @@ describe("pins", () => {
     render(<ConstraintsPanel event={event} onChanged={() => {}} />);
     fireEvent.click(screen.getByLabelText("Pin to table"));
     pick("Guest", "Kamla");
-    fireEvent.change(screen.getByLabelText("Table"), { target: { value: "t02" } });
+    pickTable("T2");
     fireEvent.click(screen.getByRole("button", { name: "Pin guest" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("not wheelchair accessible");
   });
