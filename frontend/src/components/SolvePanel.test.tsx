@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "../api";
 import type { EventView, SolveView } from "../api/types";
+import { setDemoMode } from "../lib/demoMode";
 import SolvePanel from "./SolvePanel";
 
 vi.mock("../api", () => {
@@ -64,6 +65,7 @@ function Harness({ event }: { event: EventView }) {
 
 describe("SolvePanel", () => {
   beforeEach(() => {
+    setDemoMode(true);
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-19T04:35:00Z"));
     vi.mocked(api.startSolve).mockReset();
@@ -78,6 +80,19 @@ describe("SolvePanel", () => {
   it("disables the button when there are no guests", () => {
     render(<SolvePanel event={baseEvent} solve={null} onSolveChange={() => {}} />);
     expect(screen.getByRole("button", { name: "Find seating plan" })).toBeDisabled();
+  });
+
+  it("hides the AWS wording and the console link when demo mode is off", async () => {
+    setDemoMode(false);
+    vi.mocked(api.startSolve).mockResolvedValue(running);
+    vi.mocked(api.getSolve).mockResolvedValue(running);
+    render(<Harness event={withGuests} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Find seating plan" }));
+    });
+    expect(screen.getByText(/Finding the best seating plan… \d+s/)).toBeInTheDocument();
+    expect(screen.queryByText(/Step Functions/)).toBeNull();
+    expect(screen.queryByRole("link", { name: "Open execution in AWS console" })).toBeNull();
   });
 
   it("shows the running text and the console link after a click", async () => {

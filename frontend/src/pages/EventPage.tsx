@@ -2,14 +2,17 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import ConstraintsPanel from "../components/ConstraintsPanel";
+import ExportBar from "../components/ExportBar";
 import GuestImportPanel from "../components/GuestImportPanel";
 import GuestSearch from "../components/GuestSearch";
 import HallPreview from "../components/HallPreview";
+import LateRsvpPanel, { type ReseatOutcome } from "../components/LateRsvpPanel";
 import Scoreboard from "../components/Scoreboard";
 import SeatingChart from "../components/SeatingChart";
 import SolvePanel from "../components/SolvePanel";
 import { hasDeleteEvent } from "../api/client";
 import "../components/MyEvents.css";
+import Icon from "../components/icons";
 import { navigate } from "../lib/router";
 import { getToken, removeStoredEvent } from "../lib/storage";
 
@@ -36,7 +39,7 @@ function NoKey() {
     <section className="card" role="alert">
       <p>This browser does not hold the edit key for this event. Create a new event.</p>
       <p>
-        <a href="#/">Create a new event</a>
+        <a href="#/new">Create a new event</a>
       </p>
     </section>
   );
@@ -47,6 +50,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   const [event, setEvent] = useState<EventView | null>(null);
   const [solve, setSolve] = useState<SolveView | null>(null);
+  const [reseat, setReseat] = useState<ReseatOutcome | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
@@ -118,7 +122,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
       <section className="card" role="alert">
         <p>Event not found</p>
         <p>
-          <a href="#/">Create a new event</a>
+          <a href="#/new">Create a new event</a>
         </p>
       </section>
     );
@@ -162,8 +166,20 @@ export default function EventPage({ eventId }: { eventId: string }) {
           {tablesUsed}
         </p>
       )}
+      <LateRsvpPanel
+        event={event}
+        solve={solve}
+        onChanged={reload}
+        onSolveChange={setSolve}
+        onReseated={setReseat}
+      />
       <Scoreboard event={event} solve={solve} />
-      <SeatingChart event={event} solve={solve} />
+      <SeatingChart
+        event={event}
+        solve={solve}
+        highlight={reseat && solve?.runId === reseat.runId ? { moved: reseat.moved, added: reseat.added } : null}
+      />
+      <ExportBar event={event} solve={solve} />
       {deleteError && (
         <p className="form-error" role="alert">
           {deleteError}
@@ -171,7 +187,7 @@ export default function EventPage({ eventId }: { eventId: string }) {
       )}
       <div className="ep-delete-row">
         <button type="button" className="ep-delete" disabled={deleting} onClick={() => void onDeleteEvent()}>
-          Delete event
+          <Icon name="trash" /> Delete event
         </button>
       </div>
     </div>

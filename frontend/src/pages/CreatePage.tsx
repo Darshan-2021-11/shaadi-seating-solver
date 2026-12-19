@@ -12,14 +12,15 @@ import {
 } from "../lib/hall";
 import { navigate } from "../lib/router";
 import { addStoredEvent, setToken } from "../lib/storage";
+import Icon, { type IconName } from "../components/icons";
 import MyEvents from "../components/MyEvents";
 
 type ChipKind = "warm" | "draughty" | "accessible";
 
-const CHIP_ROWS: { kind: ChipKind; label: string }[] = [
-  { kind: "warm", label: "Warm (near heaters) 🔥" },
-  { kind: "draughty", label: "Draughty (near entrance) 🌬️" },
-  { kind: "accessible", label: "Wheelchair space ♿" },
+const CHIP_ROWS: { kind: ChipKind; label: string; icon: IconName }[] = [
+  { kind: "warm", label: "Warm (near heaters)", icon: "flame" },
+  { kind: "draughty", label: "Draughty (near entrance)", icon: "wind" },
+  { kind: "accessible", label: "Wheelchair space", icon: "wheelchair" },
 ];
 
 function toInt(value: string): number {
@@ -104,7 +105,9 @@ export default function CreatePage() {
 
       {CHIP_ROWS.map((row) => (
         <fieldset key={row.kind} className={`chip-row chip-row-${row.kind}`}>
-          <legend>{row.label}</legend>
+          <legend>
+            <Icon name={row.icon} /> {row.label}
+          </legend>
           <div className="chips">
             {Array.from({ length: chipCount }, (_, i) => i + 1).map((n) => {
               const on = form[row.kind].includes(n);

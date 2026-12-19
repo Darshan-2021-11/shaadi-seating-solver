@@ -52,7 +52,7 @@
 .cp-kind label:hover,
 .cp-kind label:has(input:checked) {
   border-color: var(--accent-soft);
-  background: rgba(157, 148, 255, 0.1);
+  background: rgba(255, 214, 10, 0.1);
 }
 
 .cp-rules {
@@ -84,6 +84,15 @@
 .cp-rules li.cp-together {
   border-left-color: var(--together);
   background: var(--ok-bg);
+}
+
+.cp-rules li.cp-pin {
+  border-left-color: var(--accent);
+  background: rgba(255, 214, 10, 0.08);
+}
+
+.cp-table select {
+  min-height: 44px;
 }
 
 .cp-rule-text {

@@ -1,0 +1,134 @@
+.riw {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.riw-label {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}
+
+.riw-box {
+  position: relative;
+  width: 100%;
+}
+
+.riw-box textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 3.5rem;
+  resize: vertical;
+}
+
+.riw-mic {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  padding: 0;
+  border-radius: 999px;
+}
+
+.riw-mic.is-listening {
+  background: var(--accent);
+  color: var(--on-yellow);
+  border-color: var(--accent);
+  animation: riw-pulse 1.2s ease-in-out infinite;
+}
+
+.riw-meta {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  font-size: var(--fs-xs);
+}
+
+.riw-hint,
+.riw-caption {
+  margin: 0;
+  font-size: var(--fs-xs);
+}
+
+.riw-results {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.riw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.riw-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.riw-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.riw-apart .ic {
+  color: var(--apart);
+}
+
+.riw-together .ic {
+  color: var(--together);
+}
+
+.riw-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1, 0.25rem);
+  color: var(--together);
+  font-size: var(--fs-sm);
+}
+
+.riw-err {
+  color: var(--danger);
+  font-size: var(--fs-sm);
+}
+
+.riw-unmatched {
+  margin: 0;
+}
+
+@keyframes riw-pulse {
+  50% {
+    box-shadow: 0 0 0 6px var(--accent-glow);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .riw-mic.is-listening {
+    animation: none;
+  }
+}

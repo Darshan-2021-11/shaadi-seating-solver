@@ -1,3 +1,4 @@
+import Icon from "./icons";
 import type { NewTable, TableView } from "../api/types";
 
 type Props = {
@@ -12,21 +13,9 @@ function Icons({ t }: { t: NewTable | TableView }) {
       <span className="table-label">{t.label}</span>
       <span className="table-capacity">{t.capacity} seats</span>
       <span className="table-icons">
-        {t.warmth === "warm" && (
-          <span role="img" aria-label="warm">
-            🔥
-          </span>
-        )}
-        {t.warmth === "draughty" && (
-          <span role="img" aria-label="draughty">
-            🌬️
-          </span>
-        )}
-        {t.accessible && (
-          <span role="img" aria-label="wheelchair space">
-            ♿
-          </span>
-        )}
+        {t.warmth === "warm" && <Icon name="flame" label="warm" />}
+        {t.warmth === "draughty" && <Icon name="wind" label="draughty" />}
+        {t.accessible && <Icon name="wheelchair" label="wheelchair space" />}
       </span>
     </>
   );

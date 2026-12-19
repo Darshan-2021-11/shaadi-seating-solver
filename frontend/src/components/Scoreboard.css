@@ -9,8 +9,8 @@
   flex-direction: column;
   gap: var(--space-1);
   padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: 16px;
+  border: 2px solid var(--border);
+  border-radius: 20px;
   background: var(--surface-2);
   min-width: 0;
   transition:
@@ -43,7 +43,11 @@
 .sb-ok,
 .sb-ok:hover {
   background: var(--ok-bg);
-  border-color: var(--ok);
+  border-color: var(--yellow);
+}
+
+.sb-ok .sb-value {
+  color: var(--yellow);
 }
 
 .sb-bad,
@@ -55,7 +59,7 @@
 .sb-label {
   font-family: var(--font-display);
   font-size: var(--fs-sm);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--muted);
 }
 
@@ -66,8 +70,8 @@
 
 .sb-value {
   font-family: var(--font-display);
-  font-size: var(--fs-2xl);
-  font-weight: 600;
+  font-size: 3rem;
+  font-weight: 900;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
@@ -90,16 +94,17 @@
 
 .sb-runs li {
   padding: 0.2rem 0.75rem;
-  border: 1px solid var(--border-strong);
+  border: 2px solid #555;
   border-radius: var(--radius-pill);
-  color: var(--muted);
+  background: var(--chip-bg);
+  color: var(--text);
 }
 
 .sb-runs li.sb-best {
   font-weight: 700;
-  color: #1f1a17;
-  background: var(--marigold);
-  border-color: var(--marigold);
+  color: var(--on-yellow);
+  background: var(--yellow);
+  border-color: var(--yellow);
 }
 
 .sb-caption {
@@ -117,4 +122,24 @@
     opacity: 1;
     transform: none;
   }
+}
+
+/* Direction D: the 2nd tile is yellow, the 3rd blue. */
+.sb-tile[data-testid="tile-elders"] {
+  background: var(--yellow);
+  border-color: var(--yellow);
+  color: var(--on-yellow);
+}
+
+.sb-tile[data-testid="tile-elders"] .sb-label {
+  color: #1a1a1a;
+}
+
+.sb-tile[data-testid="tile-group"] {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.sb-tile[data-testid="tile-group"] .sb-label {
+  color: #fff;
 }

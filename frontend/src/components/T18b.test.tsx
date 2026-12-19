@@ -1,0 +1,229 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { api } from "../api";
+import type { EventView, SolveMetrics, SolveView } from "../api/types";
+import ConstraintsPanel from "./ConstraintsPanel";
+import LateRsvpPanel from "./LateRsvpPanel";
+import Scoreboard from "./Scoreboard";
+import SeatingChart from "./SeatingChart";
+
+vi.mock("../api", () => {
+  class ApiError extends Error {
+    code: string;
+    status: number;
+    constructor(code: string, message: string, status: number) {
+      super(message);
+      this.code = code;
+      this.status = status;
+    }
+  }
+  return {
+    api: {
+      addConstraint: vi.fn(),
+      deleteConstraint: vi.fn(),
+      pinGuest: vi.fn(),
+      rsvp: vi.fn(),
+      startSolve: vi.fn(),
+      getSolve: vi.fn(),
+    },
+    ApiError,
+  };
+});
+
+const m = api as unknown as Record<"pinGuest" | "rsvp" | "startSolve" | "getSolve", ReturnType<typeof vi.fn>>;
+
+const event: EventView = {
+  eventId: "ev1",
+  name: "Test",
+  createdAt: "2026-12-19T00:00:00Z",
+  tables: [
+    { id: "t01", label: "T1", capacity: 4, warmth: "warm", accessible: true },
+    { id: "t02", label: "T2", capacity: 4, warmth: "neutral", accessible: false },
+  ],
+  guests: [
+    { id: "g001", name: "Kamla Devi (Dadi)", household: "Sharma - Dadi", group: "Bride family", tags: ["elder", "wheelchair"] },
+    { id: "g002", name: "Ramesh Mama", household: null, group: "Bride family", tags: [] },
+    { id: "g003", name: "Neel Verma", household: null, group: "Groom family", tags: [] },
+  ],
+  guestSummary: { guests: 3, households: 1, groups: 2, elders: 1, wheelchair: 1 },
+  constraints: [],
+  latestSolve: null,
+};
+
+const solve = (assignment: Record<string, string[]>, metrics: Partial<SolveMetrics> = {}, runId = "r1"): SolveView => ({
+  runId,
+  status: "DONE",
+  startedAt: "2026-12-19T10:00:00Z",
+  finishedAt: "2026-12-19T10:00:05Z",
+  executionArn: null,
+  consoleUrl: null,
+  error: null,
+  result: {
+    bestSeed: 1,
+    score: 5,
+    hardViolations: 0,
+    violations: [],
+    assignment,
+    metrics: {
+      guestsSeated: 3,
+      tablesUsed: 2,
+      eldersAtWarm: 1,
+      eldersTotal: 1,
+      withGroupmatePct: 66,
+      apartSatisfied: 0,
+      apartTotal: 0,
+      togetherSatisfied: 0,
+      togetherTotal: 0,
+      ...metrics,
+    },
+    candidates: [{ seed: 1, score: 5, hardViolations: 0, elapsedMs: 100 }],
+  },
+});
+
+function pick(label: string, name: string) {
+  const input = screen.getByLabelText(label);
+  fireEvent.focus(input);
+  fireEvent.change(input, { target: { value: name } });
+  fireEvent.click(screen.getByRole("option", { name: new RegExp(name) }));
+}
+
+describe("pins", () => {
+  beforeEach(() => {
+    for (const f of Object.values(m)) f.mockReset();
+  });
+  afterEach(() => cleanup());
+
+  it("adds a pin through the table select", async () => {
+    m.pinGuest.mockResolvedValue({ id: "c1", kind: "PIN", guestIds: ["g001"], tableId: "t01", createdAt: "x" });
+    const onChanged = vi.fn();
+    render(<ConstraintsPanel event={event} onChanged={onChanged} />);
+    fireEvent.click(screen.getByLabelText("Pin to table"));
+    pick("Guest", "Kamla");
+    fireEvent.change(screen.getByLabelText("Table"), { target: { value: "t01" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pin guest" }));
+    await waitFor(() => expect(onChanged).toHaveBeenCalled());
+    expect(m.pinGuest).toHaveBeenCalledWith("ev1", expect.any(String), "g001", "t01");
+  });
+
+  it("shows the server message on 422", async () => {
+    m.pinGuest.mockRejectedValue(new Error("Kamla Devi (Dadi) uses a wheelchair, and table T2 is not wheelchair accessible"));
+    render(<ConstraintsPanel event={event} onChanged={() => {}} />);
+    fireEvent.click(screen.getByLabelText("Pin to table"));
+    pick("Guest", "Kamla");
+    fireEvent.change(screen.getByLabelText("Table"), { target: { value: "t02" } });
+    fireEvent.click(screen.getByRole("button", { name: "Pin guest" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("not wheelchair accessible");
+  });
+
+  it("lists a pin with the table label, and the chip shows the pin icon", () => {
+    const withPin: EventView = {
+      ...event,
+      constraints: [{ id: "c1", kind: "PIN", guestIds: ["g001"], tableId: "t01", createdAt: "x" }],
+    };
+    const { container } = render(<ConstraintsPanel event={withPin} onChanged={() => {}} />);
+    expect(screen.getByText(/Pinned: Kamla Devi \(Dadi\) → T1/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Remove pin/ })).toBeInTheDocument();
+    cleanup();
+    const { container: chart } = render(
+      <SeatingChart event={withPin} solve={solve({ t01: ["g001", "g002"], t02: ["g003"] })} />,
+    );
+    const chip = chart.querySelector('[data-pinned="true"]');
+    expect(chip).not.toBeNull();
+    expect(chip).toHaveTextContent("Kamla Devi (Dadi)");
+    expect(within(chip as HTMLElement).getByLabelText("pinned")).toBeInTheDocument();
+    expect(container).toBeTruthy();
+  });
+
+  it("scoreboard shows pins kept when present", () => {
+    render(<Scoreboard event={event} solve={solve({ t01: ["g001"] }, { pinsKept: 1 })} />);
+    expect(screen.getByTestId("tile-pins")).toHaveTextContent("1");
+  });
+});
+
+describe("late RSVP", () => {
+  beforeEach(() => {
+    for (const f of Object.values(m)) f.mockReset();
+  });
+  afterEach(() => cleanup());
+
+  it("adds and removes guests, shows removed rules, then re-seats with counts", async () => {
+    const withRule: EventView = {
+      ...event,
+      constraints: [{ id: "c9", kind: "APART", guestIds: ["g002", "g003"], createdAt: "x" }],
+    };
+    const prev = solve({ t01: ["g001", "g002"], t02: ["g003"] });
+    m.rsvp.mockResolvedValue({
+      guestCount: 3,
+      summary: event.guestSummary,
+      added: [{ id: "g004", name: "Meera Joshi", household: "Joshi", group: "Bride family", tags: [] }],
+      removed: ["g003"],
+      removedConstraints: ["c9"],
+    });
+    const next = solve({ t01: ["g001", "g004"], t02: ["g002"] }, { guestsMoved: 1, guestsAdded: 1 }, "r2");
+    m.startSolve.mockResolvedValue(next);
+    const onChanged = vi.fn();
+    const onSolveChange = vi.fn();
+    const onReseated = vi.fn();
+    render(
+      <LateRsvpPanel event={withRule} solve={prev} onChanged={onChanged} onSolveChange={onSolveChange} onReseated={onReseated} />,
+    );
+    expect(screen.getByRole("heading", { name: /RSVP'd late/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Meera Joshi" } });
+    fireEvent.change(screen.getByLabelText("Household (family)"), { target: { value: "Joshi" } });
+    fireEvent.change(screen.getByLabelText("Group"), { target: { value: "Bride family" } });
+    pick("Not coming", "Neel");
+    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    await waitFor(() => expect(screen.getByTestId("rsvp-result")).toHaveTextContent("1 added, 1 removed"));
+    expect(screen.getByTestId("rsvp-result")).toHaveTextContent("Keep apart: Ramesh Mama ↔ Neel Verma");
+    const call = m.rsvp.mock.calls[0];
+    expect(call[2].remove).toEqual(["g003"]);
+    expect(call[2].add[0]).toMatchObject({ name: "Meera Joshi", household: "Joshi", group: "Bride family" });
+    expect(onChanged).toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Re-seat with fewest moves" }));
+    await waitFor(() => expect(screen.getByTestId("reseat-result")).toHaveTextContent("1 guests moved, 1 added"));
+    expect(m.startSolve).toHaveBeenCalledWith("ev1", { keepSeatsFrom: "r1" });
+    const o = onReseated.mock.calls[0][0];
+    expect([...o.moved]).toEqual(["g002"]);
+    expect([...o.added]).toEqual(["g004"]);
+  });
+
+  it("accepts pasted CSV rows", async () => {
+    m.rsvp.mockResolvedValue({ guestCount: 5, summary: event.guestSummary, added: [], removed: [], removedConstraints: [] });
+    render(
+      <LateRsvpPanel event={event} solve={solve({ t01: ["g001"] })} onChanged={() => {}} onSolveChange={() => {}} onReseated={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Paste CSV rows" }));
+    fireEvent.change(screen.getByLabelText(/CSV rows/), {
+      target: { value: "name,household,group,tags\nArun Joshi,Joshi,Bride family,elder\nMeera Joshi,Joshi,Bride family," },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
+    await waitFor(() => expect(m.rsvp).toHaveBeenCalled());
+    const add = m.rsvp.mock.calls[0][2].add;
+    expect(add).toHaveLength(2);
+    expect(add[0]).toMatchObject({ name: "Arun Joshi", tags: ["elder"], elder: true });
+  });
+
+  it("is hidden until a plan exists", () => {
+    render(<LateRsvpPanel event={event} solve={null} onChanged={() => {}} onSolveChange={() => {}} onReseated={() => {}} />);
+    expect(screen.queryByTestId("late-rsvp")).toBeNull();
+  });
+
+  it("highlights moved and new chips in the seating plan", () => {
+    const withNew: EventView = {
+      ...event,
+      guests: [...event.guests, { id: "g004", name: "Meera Joshi", household: null, group: null, tags: [] }],
+    };
+    const { container } = render(
+      <SeatingChart
+        event={withNew}
+        solve={solve({ t01: ["g001", "g004"], t02: ["g002", "g003"] })}
+        highlight={{ moved: new Set(["g002"]), added: new Set(["g004"]) }}
+      />,
+    );
+    expect(container.querySelector('[data-status="new"]')).toHaveTextContent("Meera Joshi");
+    expect(container.querySelector('[data-status="new"]')).toHaveTextContent("new");
+    expect(container.querySelector('[data-status="moved"]')).toHaveTextContent("Ramesh Mama");
+    expect(container.querySelectorAll("[data-status]")).toHaveLength(2);
+  });
+});

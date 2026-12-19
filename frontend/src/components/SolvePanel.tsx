@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useDemoMode } from "../lib/demoMode";
 import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import "./SolvePanel.css";
@@ -42,6 +43,7 @@ export default function SolvePanel({
     };
   }, []);
 
+  const demo = useDemoMode();
   const running = solve?.status === "RUNNING";
 
   useEffect(() => {
@@ -109,18 +111,21 @@ export default function SolvePanel({
       {solve && running && !timedOut && (
         <p className="sp-status" aria-live="polite">
           <span className="sp-spinner" aria-hidden="true" />
-          Running 4 solvers in parallel on AWS Step Functions… {seconds(solve.startedAt, now)}s
+          {demo ? "Running 4 solvers in parallel on AWS Step Functions…" : "Finding the best seating plan…"}{" "}
+          {seconds(solve.startedAt, now)}s
         </p>
       )}
 
       {solve && running && timedOut && (
-        <p className="sp-status">Still running. Open the execution in the AWS console.</p>
+        <p className="sp-status">
+          {demo ? "Still running. Open the execution in the AWS console." : "Still working. Please wait a little longer."}
+        </p>
       )}
 
       {solve?.status === "DONE" && (
         <p className="sp-status sp-done">
           Done in {solve.finishedAt ? seconds(solve.startedAt, Date.parse(solve.finishedAt)) : 0}s · best of 4
-          runs (seed {solve.result?.bestSeed ?? "?"})
+          runs{demo ? ` (seed ${solve.result?.bestSeed ?? "?"})` : ""}
         </p>
       )}
 
@@ -130,7 +135,7 @@ export default function SolvePanel({
         </p>
       )}
 
-      {solve?.consoleUrl && (
+      {demo && solve?.consoleUrl && (
         <p>
           <a href={solve.consoleUrl} target="_blank" rel="noopener">
             Open execution in AWS console

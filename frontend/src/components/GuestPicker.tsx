@@ -85,7 +85,7 @@ export default function GuestPicker({ label, guests, value, onChange, disabled }
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={open && shown.length > 0 ? optionId(activeIndex) : undefined}
-          placeholder="Search by name, household or group"
+          placeholder="Search guests"
           disabled={disabled}
           value={open ? query : (selected?.name ?? "")}
           onFocus={openList}
