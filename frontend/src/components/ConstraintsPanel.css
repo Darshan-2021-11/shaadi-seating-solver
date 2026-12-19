@@ -64,3 +64,19 @@
   border-left-color: #2e8b57;
   background: rgba(46, 139, 87, 0.08);
 }
+
+.cp-rules li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.cp-rule-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.cp-remove {
+  flex: none;
+}

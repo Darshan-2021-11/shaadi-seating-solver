@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { api, ApiError } from "../api";
 import type { EventView } from "../api/types";
@@ -14,8 +14,10 @@ vi.mock("../api", () => {
       this.status = status;
     }
   }
-  return { api: { addConstraint: vi.fn() }, ApiError };
+  return { api: { addConstraint: vi.fn(), deleteConstraint: vi.fn() }, ApiError };
 });
+
+const deleteConstraint = (api as unknown as { deleteConstraint: ReturnType<typeof vi.fn> }).deleteConstraint;
 
 const baseEvent: EventView = {
   eventId: "ev1",
@@ -43,6 +45,7 @@ describe("ConstraintsPanel", () => {
 
   beforeEach(() => {
     vi.mocked(api.addConstraint).mockReset();
+    vi.mocked(deleteConstraint).mockReset();
   });
 
   it("asks to import guests first when there are none", () => {
@@ -92,6 +95,47 @@ describe("ConstraintsPanel", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add rule" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("A APART rule for g001 and g004 already exists");
     expect(api.addConstraint).toHaveBeenCalledWith("ev1", { kind: "APART", guestIds: ["g001", "g004"] });
+    expect(onChanged).not.toHaveBeenCalled();
+  });
+
+  const twoRules: EventView = {
+    ...withGuests,
+    constraints: [
+      { id: "c_1", kind: "APART", guestIds: ["g001", "g004"], createdAt: "2026-12-19T00:01:00Z" },
+      { id: "c_2", kind: "TOGETHER", guestIds: ["g001", "g010"], createdAt: "2026-12-19T00:02:00Z" },
+    ],
+  };
+
+  it("Remove calls delete and removes the row", async () => {
+    deleteConstraint.mockResolvedValue({ deleted: "c_1" });
+    const onChanged = vi.fn();
+    render(<ConstraintsPanel event={twoRules} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove rule APART Ramesh Mama and Suresh Mama" }));
+    await waitFor(() => expect(screen.queryByText(/Keep apart: Ramesh Mama ↔ Suresh Mama/)).toBeNull());
+    expect(deleteConstraint).toHaveBeenCalledWith("ev1", "c_1");
+    expect(onChanged).toHaveBeenCalledTimes(1);
+    expect(screen.getByText(/Keep together: Ramesh Mama ↔ Pinky Sharma/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Remove rule TOGETHER Ramesh Mama and Pinky Sharma" })).toBeEnabled();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("shows Rule already removed on 404 and refreshes", async () => {
+    deleteConstraint.mockRejectedValue(new ApiError("NOT_FOUND", "Constraint not found", 404));
+    const onChanged = vi.fn();
+    render(<ConstraintsPanel event={twoRules} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove rule TOGETHER Ramesh Mama and Pinky Sharma" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Rule already removed");
+    expect(deleteConstraint).toHaveBeenCalledWith("ev1", "c_2");
+    expect(onChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the row and shows the message on other errors", async () => {
+    deleteConstraint.mockRejectedValue(new ApiError("UNAUTHORIZED", "Missing or wrong edit token", 401));
+    const onChanged = vi.fn();
+    render(<ConstraintsPanel event={twoRules} onChanged={onChanged} />);
+    fireEvent.click(screen.getByRole("button", { name: "Remove rule APART Ramesh Mama and Suresh Mama" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Missing or wrong edit token");
+    expect(screen.getByText(/Keep apart: Ramesh Mama ↔ Suresh Mama/)).toBeInTheDocument();
     expect(onChanged).not.toHaveBeenCalled();
   });
 });

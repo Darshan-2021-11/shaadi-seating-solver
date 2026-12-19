@@ -3,6 +3,7 @@ import { api, ApiError } from "../api";
 import type { EventView, SolveView } from "../api/types";
 import ConstraintsPanel from "../components/ConstraintsPanel";
 import GuestImportPanel from "../components/GuestImportPanel";
+import GuestSearch from "../components/GuestSearch";
 import HallPreview from "../components/HallPreview";
 import Scoreboard from "../components/Scoreboard";
 import SeatingChart from "../components/SeatingChart";
@@ -20,6 +21,11 @@ function errorState(err: unknown): LoadState {
   if (err instanceof ApiError && err.status === 401) return { kind: "no-key" };
   if (err instanceof ApiError && err.status === 404) return { kind: "not-found" };
   return { kind: "error", message: err instanceof Error ? err.message : "Could not load the event" };
+}
+
+function tablesUsedText(event: EventView, solve: SolveView | null): string | null {
+  if (solve?.status !== "DONE" || !solve.result) return null;
+  return `tables used ${solve.result.metrics.tablesUsed} of ${event.tables.length}`;
 }
 
 function NoKey() {
@@ -94,6 +100,8 @@ export default function EventPage({ eventId }: { eventId: string }) {
     );
   }
 
+  const tablesUsed = tablesUsedText(event, solve);
+
   return (
     <div className="event-page">
       <h2 className="event-name">{event.name}</h2>
@@ -108,8 +116,14 @@ export default function EventPage({ eventId }: { eventId: string }) {
         <HallPreview tables={event.tables} />
       </section>
       <GuestImportPanel event={event} onChanged={reload} />
+      <GuestSearch guests={event.guests} />
       <ConstraintsPanel event={event} onChanged={reload} />
       <SolvePanel event={event} solve={solve} onSolveChange={setSolve} />
+      {tablesUsed && (
+        <p className="muted" data-testid="tables-used">
+          {tablesUsed}
+        </p>
+      )}
       <Scoreboard event={event} solve={solve} />
       <SeatingChart event={event} solve={solve} />
     </div>
