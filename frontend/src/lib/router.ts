@@ -1,13 +1,24 @@
 import { useSyncExternalStore } from "react";
 import { listEvents } from "./storage";
 
-export type Route = { page: "create" } | { page: "events" } | { page: "event"; eventId: string };
+export const SECTIONS = ["hall", "guests", "rules", "plan", "rsvp", "export"] as const;
+export type Section = (typeof SECTIONS)[number];
+
+export type Route =
+  | { page: "create" }
+  | { page: "events" }
+  | { page: "event"; eventId: string; section: Section | null };
+
+export function eventHash(eventId: string, section?: Section | null): string {
+  return `#/e/${encodeURIComponent(eventId)}${section ? `/${section}` : ""}`;
+}
 
 function parseHash(hash: string): Route {
-  const m = /^#\/e\/([^/?#]+)/.exec(hash);
+  const m = /^#\/e\/([^/?#]+)(?:\/([^/?#]*))?/.exec(hash);
   if (m) {
     try {
-      return { page: "event", eventId: decodeURIComponent(m[1]) };
+      const section = (SECTIONS as readonly string[]).includes(m[2] ?? "") ? (m[2] as Section) : null;
+      return { page: "event", eventId: decodeURIComponent(m[1]), section };
     } catch {
       return { page: "create" };
     }

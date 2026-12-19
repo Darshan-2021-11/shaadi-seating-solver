@@ -22,6 +22,7 @@ vi.mock("../api", async () => {
       deleteEvent: vi.fn(),
     },
     ApiError,
+    API_MODE: "http",
   };
 });
 
@@ -46,22 +47,26 @@ describe("re-seat needed banner", () => {
       removed: [],
       removedConstraints: [],
     });
-    render(<EventPage eventId="evT22" />);
+    const view = render(<EventPage eventId="evT22" section="plan" />);
     await screen.findByTestId("seating-chart");
+    return view;
   }
 
-  async function addLateGuest() {
+  // The sections render one at a time: add the guest on Late RSVP, then return to the Plan section.
+  async function addLateGuest(view: Awaited<ReturnType<typeof openEvent>>) {
+    view.rerender(<EventPage eventId="evT22" section="rsvp" />);
     fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Meera Joshi" } });
     fireEvent.click(screen.getByRole("button", { name: "Update guest list" }));
     await screen.findByTestId("reseat-banner");
+    view.rerender(<EventPage eventId="evT22" section="plan" />);
   }
 
   it("is absent on a fresh plan, appears after an RSVP, and clears when the new plan finishes", async () => {
-    await openEvent();
+    const view = await openEvent();
     expect(screen.queryByTestId("reseat-banner")).toBeNull();
     expect(screen.queryByTestId("out-of-date")).toBeNull();
 
-    await addLateGuest();
+    await addLateGuest(view);
     const banner = screen.getByTestId("reseat-banner");
     expect(banner).toHaveTextContent("Guest list or rules changed since this plan. Re-seat to update.");
     expect(screen.getByTestId("out-of-date")).toHaveTextContent("Out of date");
@@ -74,8 +79,8 @@ describe("re-seat needed banner", () => {
   });
 
   it("Full re-solve starts a plain solve and clears the banner", async () => {
-    await openEvent();
-    await addLateGuest();
+    const view = await openEvent();
+    await addLateGuest(view);
     m.startSolve.mockResolvedValue(plan2);
     fireEvent.click(within(screen.getByTestId("reseat-banner")).getByRole("button", { name: "Full re-solve" }));
     await waitFor(() => expect(screen.queryByTestId("reseat-banner")).toBeNull());
@@ -83,8 +88,8 @@ describe("re-seat needed banner", () => {
   });
 
   it("can be dismissed, and the plan stays marked out of date", async () => {
-    await openEvent();
-    await addLateGuest();
+    const view = await openEvent();
+    await addLateGuest(view);
     fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     expect(screen.queryByTestId("reseat-banner")).toBeNull();
     expect(screen.getByTestId("out-of-date")).toBeInTheDocument();
