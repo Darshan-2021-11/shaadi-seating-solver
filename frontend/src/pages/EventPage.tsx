@@ -31,6 +31,11 @@ function errorState(err: unknown): LoadState {
   return { kind: "error", message: err instanceof Error ? err.message : "Could not load the event" };
 }
 
+function reseatResultText(moved: number, added: number): string {
+  const m = moved === 0 ? "No one moved" : `${moved} ${moved === 1 ? "guest" : "guests"} moved`;
+  return `${m}, ${added} added`;
+}
+
 function tablesUsedText(event: EventView, solve: SolveView | null): string | null {
   if (solve?.status !== "DONE" || !solve.result) return null;
   return `tables used ${solve.result.metrics.tablesUsed} of ${event.tables.length}`;
@@ -82,6 +87,7 @@ export default function EventPage({
   // Persisted per event so it survives a reload; cleared when a different plan becomes current.
   const [staleRun, setStaleRunState] = useState<string | null>(() => getStaleRun(eventId));
   const [dismissed, setDismissed] = useState(false);
+  const [noticeDismissed, setNoticeDismissed] = useState<string | null>(null);
   const banner = useReseat(
     event ?? EMPTY_EVENT,
     solve,
@@ -286,6 +292,15 @@ export default function EventPage({
             onFullSolve={() => void banner.fullSolve()}
             onDismiss={() => undefined}
           />
+        )}
+        {section === "plan" && reseat && solve?.runId === reseat.runId && noticeDismissed !== reseat.runId && (
+          <div className="rb rb-inline rb-result" role="status" data-testid="reseat-result">
+            <Icon name="check" className="rb-icon" />
+            <p className="rb-text">{reseatResultText(reseat.movedCount, reseat.addedCount)}</p>
+            <button type="button" className="rb-btn rb-full" onClick={() => setNoticeDismissed(reseat.runId)}>
+              Dismiss
+            </button>
+          </div>
         )}
         {section === "hall" && <HallSection event={event} onSaved={onDataChanged} />}
         {section === "guests" && <GuestsSection event={event} onChanged={onDataChanged} />}
