@@ -2,34 +2,37 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
+  gap: var(--space-2) var(--space-4);
 }
 
 .sp-status {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: var(--space-2);
   flex-wrap: wrap;
+  margin: var(--space-4) 0 0;
 }
 
 .sp-done {
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--ok);
 }
 
 .sp-error {
-  color: #b42318;
+  color: var(--danger);
   font-weight: 600;
 }
 
 .sp-spinner {
-  width: 1rem;
-  height: 1rem;
-  border: 2px solid currentColor;
+  width: 1.1rem;
+  height: 1.1rem;
+  border: 2px solid var(--accent-soft);
   border-right-color: transparent;
   border-radius: 50%;
   display: inline-block;
   flex: none;
-  animation: sp-spin 0.8s linear infinite;
+  animation: sp-spin 0.9s linear infinite;
 }
 
 @keyframes sp-spin {

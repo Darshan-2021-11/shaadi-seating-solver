@@ -1,15 +1,23 @@
 .gi-actions {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem 1.25rem;
+  align-items: flex-end;
+  gap: var(--space-3) var(--space-5);
+  padding: var(--space-4);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: rgba(10, 10, 36, 0.6);
 }
 
 .gi-upload {
   display: inline-flex;
   flex-direction: column;
-  gap: 0.35rem;
-  font-weight: 600;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  min-width: 0;
+  max-width: 100%;
 }
 
 .gi-upload input {
@@ -17,42 +25,94 @@
   max-width: 100%;
 }
 
+.gi-actions a {
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+  padding-bottom: 0.45rem;
+}
+
 .gi-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin: 0 0 0.75rem;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-4);
   padding: 0;
   list-style: none;
 }
 
 .gi-chip {
-  padding: 0.3rem 0.7rem;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--card);
-  font-weight: 600;
+  padding: 0.3rem 0.85rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-2);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-sm);
+}
+
+.gi-chip:first-child {
+  border-color: var(--accent-soft);
+  background: rgba(45, 33, 201, 0.35);
 }
 
 .gi-table-wrap {
   max-height: 360px;
   overflow: auto;
-  margin-top: 0.5rem;
+  margin-top: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .gi-list table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 14px;
+  font-size: var(--fs-sm);
 }
 
 .gi-list th,
 .gi-list td {
   text-align: left;
-  padding: 0.25rem 0.5rem;
+  padding: 0.45rem 0.75rem;
   border-bottom: 1px solid var(--border);
+}
+
+.gi-list th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-2);
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: var(--fs-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.gi-list tbody tr {
+  transition: background-color var(--dur-fast) ease;
+}
+
+.gi-list tbody tr:hover {
+  background: rgba(157, 148, 255, 0.06);
+}
+
+.gi-list tbody tr:last-child td {
+  border-bottom: 0;
 }
 
 .gi-list summary {
   cursor: pointer;
+  width: fit-content;
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--accent-soft);
+}
+
+.gi-list summary:hover {
+  color: var(--text);
+}
+
+.gi-list .field-row button {
+  min-height: 44px;
 }

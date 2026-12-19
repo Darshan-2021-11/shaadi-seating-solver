@@ -1,55 +1,120 @@
 .sb-tiles {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-  gap: 0.75rem;
+  gap: var(--space-3);
 }
 
 .sb-tile {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
-  padding: 0.75rem;
+  gap: var(--space-1);
+  padding: var(--space-4);
   border: 1px solid var(--border);
-  border-radius: var(--radius);
-  background: var(--card);
+  border-radius: 16px;
+  background: var(--surface-2);
   min-width: 0;
+  transition:
+    transform var(--dur-fast) ease,
+    border-color var(--dur-fast) ease;
+  animation: sb-in var(--dur-slow) var(--ease-out) both;
 }
 
-.sb-ok {
-  background: #d8f0dc;
-  border-color: #2e8b57;
+.sb-tile:nth-child(2) {
+  animation-delay: 50ms;
 }
 
-.sb-bad {
-  background: #f8d7d4;
-  border-color: #c0392b;
+.sb-tile:nth-child(3) {
+  animation-delay: 100ms;
+}
+
+.sb-tile:nth-child(4) {
+  animation-delay: 150ms;
+}
+
+.sb-tile:nth-child(5) {
+  animation-delay: 200ms;
+}
+
+.sb-tile:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-strong);
+}
+
+.sb-ok,
+.sb-ok:hover {
+  background: var(--ok-bg);
+  border-color: var(--ok);
+}
+
+.sb-bad,
+.sb-bad:hover {
+  background: var(--danger-bg);
+  border-color: var(--danger);
 }
 
 .sb-label {
-  font-size: 14px;
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--fs-sm);
+  font-weight: 500;
   color: var(--muted);
 }
 
+.sb-ok .sb-label,
+.sb-bad .sb-label {
+  color: var(--text);
+}
+
 .sb-value {
-  font-size: 28px;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: var(--fs-2xl);
+  font-weight: 600;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-runs {
+  grid-column: 1 / -1;
 }
 
 .sb-runs ul {
   list-style: none;
-  margin: 0;
+  margin: var(--space-1) 0;
   padding: 0;
-  font-size: 15px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.sb-best {
+.sb-runs li {
+  padding: 0.2rem 0.75rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+}
+
+.sb-runs li.sb-best {
   font-weight: 700;
+  color: #1f1a17;
+  background: var(--marigold);
+  border-color: var(--marigold);
 }
 
 .sb-caption {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+@keyframes sb-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
