@@ -3,6 +3,7 @@
 SHELL := /bin/bash
 AWS_REGION ?= ap-south-1
 STAGE ?= sandbox
+AI_RULES ?= false
 STACK_NAME ?= shaadi-seating-$(STAGE)
 UVRUN := uv run --project backend --python 3.12
 DEPLOY_LOCK := $(HOME)/.cache/shaadi-seating-deploy.lock
@@ -34,7 +35,7 @@ build:
 
 deploy: build
 > mkdir -p $(HOME)/.cache
-> cd backend && flock -w 900 $(DEPLOY_LOCK) sam deploy --stack-name $(STACK_NAME) --region $(AWS_REGION) --parameter-overrides Stage=$(STAGE) --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset
+> cd backend && flock -w 900 $(DEPLOY_LOCK) sam deploy --stack-name $(STACK_NAME) --region $(AWS_REGION) --parameter-overrides Stage=$(STAGE) AiRulesEnabled=$(AI_RULES) --capabilities CAPABILITY_IAM --resolve-s3 --no-confirm-changeset --no-fail-on-empty-changeset
 
 outputs:
 > aws cloudformation describe-stacks --stack-name $(STACK_NAME) --region $(AWS_REGION) --query "Stacks[0].Outputs" --output table
