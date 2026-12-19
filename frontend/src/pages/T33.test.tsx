@@ -127,23 +127,101 @@ describe("T33 switching events", () => {
 });
 
 describe("T33 request timeout", () => {
-  it("http client aborts a hung fetch after 15 s with a TIMEOUT error", async () => {
-    vi.useFakeTimers();
-    const { createHttpClient, REQUEST_TIMEOUT_MS } = await import("../api/client");
-    const f = vi.fn((_u: string, init?: RequestInit) =>
+  function hung() {
+    return vi.fn((_u: string, init?: RequestInit) =>
       new Promise((_r, rej) => init?.signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")))),
     );
+  }
+  const okRes = (status: number, body: unknown) =>
+    ({ ok: status < 400, status, headers: new Headers(), json: () => Promise.resolve(body) }) as unknown as Response;
+
+  it("GET: 8 s timeout per attempt, 3 attempts, then TIMEOUT", async () => {
+    vi.useFakeTimers();
+    const { createHttpClient, GET_TIMEOUT_MS } = await import("../api/client");
+    const f = hung();
     vi.stubGlobal("fetch", f);
     try {
       const c = createHttpClient("http://x", () => "t", () => undefined);
       const p = c.getEvent("A").then(() => null, (e: unknown) => e);
-      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS + 10);
+      await vi.advanceTimersByTimeAsync(3 * GET_TIMEOUT_MS + 1500 + 50);
       const err = (await p) as { code: string; status: number };
       expect(err.code).toBe("TIMEOUT");
       expect(err.status).toBe(0);
+      expect(f).toHaveBeenCalledTimes(3);
     } finally {
       vi.unstubAllGlobals();
       vi.useRealTimers();
+    }
+  });
+
+  it("GET is retried after a stall and succeeds on the 2nd attempt", async () => {
+    vi.useFakeTimers();
+    const { createHttpClient, GET_TIMEOUT_MS } = await import("../api/client");
+    const stalled = hung();
+    const f = vi.fn((u: string, init?: RequestInit) =>
+      f.mock.calls.length === 1 ? stalled(u, init) : Promise.resolve(okRes(200, { event: ev("A", "Sharma wedding") })),
+    );
+    vi.stubGlobal("fetch", f);
+    try {
+      const c = createHttpClient("http://x", () => "t", () => undefined);
+      const p = c.getEvent("A");
+      await vi.advanceTimersByTimeAsync(GET_TIMEOUT_MS + 600);
+      expect((await p).name).toBe("Sharma wedding");
+      expect(f).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("GET is retried after a fetch TypeError", async () => {
+    vi.useFakeTimers();
+    const { createHttpClient } = await import("../api/client");
+    const f = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce(okRes(200, { event: ev("A", "Sharma wedding") }));
+    vi.stubGlobal("fetch", f);
+    try {
+      const c = createHttpClient("http://x", () => "t", () => undefined);
+      const p = c.getEvent("A");
+      await vi.advanceTimersByTimeAsync(600);
+      expect((await p).name).toBe("Sharma wedding");
+      expect(f).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("POST is not retried and keeps the 15 s timeout", async () => {
+    vi.useFakeTimers();
+    const { createHttpClient, REQUEST_TIMEOUT_MS } = await import("../api/client");
+    const f = hung();
+    vi.stubGlobal("fetch", f);
+    try {
+      const c = createHttpClient("http://x", () => "t", () => undefined);
+      const p = c.createEvent({ name: "n", tables: [] }).then(() => null, (e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(REQUEST_TIMEOUT_MS - 100);
+      expect(f).toHaveBeenCalledTimes(1);
+      await vi.advanceTimersByTimeAsync(5000);
+      expect(((await p) as { code: string }).code).toBe("TIMEOUT");
+      expect(f).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
+  it("GET HTTP 4xx and 5xx are not retried", async () => {
+    const { createHttpClient } = await import("../api/client");
+    for (const status of [404, 500]) {
+      const f = vi.fn().mockResolvedValue(okRes(status, { error: { code: "X", message: "m" } }));
+      vi.stubGlobal("fetch", f);
+      const c = createHttpClient("http://x", () => "t", () => undefined);
+      await expect(c.getEvent("A")).rejects.toMatchObject({ status });
+      expect(f).toHaveBeenCalledTimes(1);
+      vi.unstubAllGlobals();
     }
   });
 
