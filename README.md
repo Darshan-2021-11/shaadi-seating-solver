@@ -98,15 +98,14 @@ The app allows up to 400 guests and 400 seats per event (2 to 20 seats per table
 - **Units shrink the problem.** 400 guests in households of 3 to 5 become roughly 100 units to place.
 - **Hard cases go first.** The greedy start places wheelchair users, elders and big families first, so the annealing begins from a sensible plan.
 
-Measured on a laptop (one seed, local Python, synthetic halls):
+Measured on the deployed stack (Lambda 1769 MB, arm64, ap-south-1), 3 solves of each size, 4 workers per solve, read from the solve-worker `REPORT` lines in CloudWatch:
 
-| Guests | Tables | Time per seed |
-|---|---|---|
-| 120 (demo wedding) | 14 x 10 | about 0.22 s |
-| 380 | 36 x 11 | about 0.23 s |
-| 400 | 40 x 10 | about 0.24 s |
+| Event | Tables | Median billed time per worker | Slowest worker | Max memory used | Hard rules broken |
+|---|---|---|---|---|---|
+| 120 guests (demo wedding) | 14 x 10 | 277 ms | 716 ms (first, cold) | 97 MB | 0 |
+| 400 guests (synthetic, 10 wheelchair tables, 20 keep-apart rules) | 40 x 10 | 297 ms | 377 ms | 97 MB | 0 |
 
-The time stays flat because the step count is fixed. On Lambda (1769 MB, arm64) the demo wedding bills a median of 237 ms per worker (`demo/cost-tuning.md`), and the four seeds run at the same time. The trade-off is that a bigger hall gets the same number of steps, so quality per guest drops slowly as events grow. Raising the step count for big events is a one-line change.
+Going from 120 to 400 guests adds about 20 ms per worker, because the step count is fixed. The four workers run at the same time, so a solve takes well under a second of compute. Memory stays under 100 MB at both sizes. The trade-off is that a bigger hall gets the same number of steps, so quality per guest drops slowly as events grow. Raising the step count for big events is a one-line change.
 
 ### Data model
 
