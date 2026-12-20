@@ -151,6 +151,20 @@ Why not use CP-SAT for everything? We benchmarked a prototype of both on the sam
 
 So annealing stays on full solves, where it is faster and as good, and CP-SAT handles the cases where a guarantee or a proof is worth the extra time.
 
+OR-Tools (about 184 MB unpacked, aarch64 wheels) lives in its own Lambda layer, used only by the `cpsat` function. A preview is stored as a `SOLVE#` item with status `PREVIEW` and never shows as the plan; Accept writes a new plan, and is refused (409) if the guests, hall, rules or plan changed since the preview.
+
+Measured on the deployed stack (cpsat function 3008 MB, arm64, ap-south-1) with `scripts/check_chaos_cap.py`:
+
+| Case | Result |
+|---|---|
+| Demo wedding (120 guests) + 4 late guests, caps 0, 10, 50 | OPTIMAL, 0 existing guests moved; solver 0.03 to 0.06 s |
+| Fallback on the demo wedding, 3 full solves | fired 0 of 3 times (annealing already met every rule) |
+| Tight hall (2 tables of 6, 8 seated, late household of 4), cap 0 | INFEASIBLE proven, app suggests 10 |
+| Same hall, cap 10 | OPTIMAL, 3 moved, 4 added |
+| Impossible hall (two 3-seat tables, three households of 2) | fallback proved it impossible; annealing plan kept and flagged |
+
+cpsat Lambda `REPORT` lines: warm calls 56 to 91 ms billed; the first (cold) call about 1.9 s, because OR-Tools loads on first use; max memory 226 to 242 MB. The 400-guest comparison above comes from the local prototype and was not re-measured on Lambda. The "CP-SAT repairs a plan that annealing got wrong" path is covered by unit tests; we could not make annealing fail on a solvable hall in the live check.
+
 ### Data model
 
 One DynamoDB table with on-demand billing, keys `PK` and `SK`, and TTL on `expiresAt`. All items of an event share one `PK`:
@@ -178,6 +192,8 @@ One DynamoDB table with on-demand billing, keys `PK` and `SK`, and TTL on `expir
 | GET | `/events/{eventId}/solves/{runId}` |
 | POST | `/events/{eventId}/evaluate` |
 | POST | `/events/{eventId}/share` |
+| POST | `/events/{eventId}/reseat-preview` (late RSVP, Chaos Cap, CP-SAT) |
+| POST | `/events/{eventId}/reseat-preview/{runId}/accept` |
 
 ## Cost
 
