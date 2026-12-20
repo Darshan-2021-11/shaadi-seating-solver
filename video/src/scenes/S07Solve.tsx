@@ -21,7 +21,7 @@ import type { SceneDef } from '../timeline';
 import { ProductScene } from './ProductScene';
 
 const A = { from: 0, dur: 240, trim: 1.5, rate: 1 };
-const B = { from: 240, dur: 300 };
+const B = { from: 240, dur: 225 }; // v2: tail cut 75 f
 const HANDOFF = 164; // seg-B frame the warm-table rings hand off to the accessible ones
 const HEAD_PAD = { x: 8, y: 4 };
 
@@ -66,7 +66,7 @@ export const S07Solve: React.FC<{ def: SceneDef; manifest: Manifest; debug?: boo
     wideKey(250, still, 0.86),
   ];
   return (
-    <ProductScene def={def} debug={debug} captionFrom={66} captionTo={532}>
+    <ProductScene def={def} debug={debug} captionFrom={66} captionTo={457}>
       <Sequence from={A.from} durationInFrames={A.dur}>
         <Shot
           entry={v}
@@ -96,12 +96,12 @@ export const S07Solve: React.FC<{ def: SceneDef; manifest: Manifest; debug?: boo
                 <HighlightRing key={r.x} rect={r} start={134 + i * 5} end={HANDOFF} radius={13} pad={HEAD_PAD} stroke={3.5} />
               ))}
               {[S7T.headT3, S7T.headT4].map((r, i) => (
-                <HighlightRing key={r.x} rect={r} start={HANDOFF + 8 + i * 4} end={236} radius={13} pad={HEAD_PAD} stroke={3.5} color={C.mint} />
+                <HighlightRing key={r.x} rect={r} start={HANDOFF + 8 + i * 4} end={218} radius={13} pad={HEAD_PAD} stroke={3.5} color={C.mint} />
               ))}
               {/* the app already outlines Ramesh in coral and its neighbours sit 5 px above/below:
                   trace that outline (pad 0, chip radius) instead of drawing a second ring round it */}
               <ScoreboardPop pops={BEAT.pops.map((p) => p - B.from)} pulseAt={BEAT.pulse - B.from} pulseEnd={BEAT.pulse - B.from + 48} />
-              <HighlightRing rect={S7T.rameshChip} start={196} end={236} radius={S7T.rameshChip.h / 2} pad={0} stroke={3} color={C.coral} />
+              <HighlightRing rect={S7T.rameshChip} start={196} end={218} radius={S7T.rameshChip.h / 2} pad={0} stroke={3} color={C.coral} />
             </>
           }
         />

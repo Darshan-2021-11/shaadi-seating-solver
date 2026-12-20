@@ -948,5 +948,101 @@
   "height": 1080,
   "durationSec": 0,
   "moments": []
+ },
+ {
+  "file": "footage/s9b-chaos-cap.mp4",
+  "scene": "S9b",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 24.47,
+  "moments": [
+   {
+    "t": 2.52,
+    "label": "select-0",
+    "x": 486,
+    "y": 244
+   },
+   {
+    "t": 4.58,
+    "label": "preview-0",
+    "x": 706,
+    "y": 244
+   },
+   {
+    "t": 5.43,
+    "label": "infeasible",
+    "x": 1100,
+    "y": 370
+   },
+   {
+    "t": 9.93,
+    "label": "discard",
+    "x": 418,
+    "y": 399
+   },
+   {
+    "t": 12.42,
+    "label": "select-10",
+    "x": 486,
+    "y": 244
+   },
+   {
+    "t": 14.43,
+    "label": "preview-10",
+    "x": 706,
+    "y": 244
+   },
+   {
+    "t": 15.28,
+    "label": "preview-card",
+    "x": 1100,
+    "y": 370
+   },
+   {
+    "t": 20.27,
+    "label": "accept",
+    "x": 458,
+    "y": 398
+   },
+   {
+    "t": 21.11,
+    "label": "result",
+    "x": 1100,
+    "y": 119
+   }
+  ],
+  "pixelWidth": 1920,
+  "pixelHeight": 1080
+ },
+ {
+  "file": "footage/s9b-events.mp4",
+  "scene": "S9b",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 14.13,
+  "moments": [
+   {
+    "t": 4.09,
+    "label": "open-big",
+    "x": 383,
+    "y": 381
+   },
+   {
+    "t": 6.41,
+    "label": "plan-nav",
+    "x": 140,
+    "y": 652
+   },
+   {
+    "t": 11.83,
+    "label": "tables",
+    "x": 140,
+    "y": 652
+   }
+  ],
+  "pixelWidth": 1920,
+  "pixelHeight": 1080
  }
 ]

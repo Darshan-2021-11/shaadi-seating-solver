@@ -61,7 +61,7 @@ export const MOTION = {
 export const FPS = 30;
 export const WIDTH = 1920;
 export const HEIGHT = 1080;
-export const TOTAL_FRAMES = 5100;
+export const TOTAL_FRAMES = 5325; // keep in sync with timeline.ts TOTAL
 
 // Hard offset shadow used on yellow buttons in the app (yellow on blue).
 export const hardShadow = (dx = 6, dy = 6, color: string = C.blue) => `${dx}px ${dy}px 0 0 ${color}`;

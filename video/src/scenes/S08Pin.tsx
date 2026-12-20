@@ -85,7 +85,7 @@ export const S08Pin: React.FC<{ def: SceneDef; manifest: Manifest; debug?: boole
     focusAt(def.duration, e, 1300, 455, 1.3, 1100, 560),
   ], e);
   return (
-    <ProductScene def={def} debug={debug} captionFrom={64} captionTo={292} captionRight={96}>
+    <ProductScene def={def} debug={debug} captionFrom={64} captionTo={247} captionRight={96}>
       <Sequence durationInFrames={def.duration}>
         <Shot
           entry={e}

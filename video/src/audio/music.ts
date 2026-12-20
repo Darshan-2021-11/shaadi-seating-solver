@@ -25,7 +25,7 @@ export const MUSIC_SRC = 'audio/bgm/house-vibez.mp3';
 const FPS = 30;
 const BEAT_S = 60 / 121.97; // measured: onset autocorrelation 122.03, kick-onset phase drift minimum 121.95
 export const LOOP_SHIFT_F = Math.round(128 * BEAT_S * FPS); // 32 bars = 1889 f
-export const XFADE = { from: 2775, to: 2835 }; // pass A -> pass B
+export const XFADE = { from: sceneById('S8').from - 45, to: sceneById('S8').from + 15 }; // pass A -> pass B
 export const PASS_B_TRIM = XFADE.from - LOOP_SHIFT_F; // file frame where pass B starts
 
 export const LEVEL_DB = { voice: -11.2, gap: -8.5, swell: -6, voDuck: -4 };
@@ -34,7 +34,7 @@ const RAMP = 12; // frames for every level change (no zipper, no pumping)
 // VO windows: each scene's line starts ~6 f into the window and runs words / 2.3 wps
 // + 0.5 s, capped 12 f before the window ends.
 const WORDS: Record<SceneId, number> = {
-  S1: 26, S2: 13, S3: 25, S4: 26, S5: 23, S6: 23, S7: 31, S8: 15, S9: 26, S10: 20, S11: 23, S12: 37, S13: 14,
+  S1: 26, S2: 13, S3: 25, S4: 26, S5: 23, S6: 23, S7: 31, S8: 15, S9: 26, S9b: 28, S10: 20, S11: 23, S12: 40, S13: 14,
 };
 export const VO_WINDOWS = SCENES.map((s) => {
   const from = s.from + 6;

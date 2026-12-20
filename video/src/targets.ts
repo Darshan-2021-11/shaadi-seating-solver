@@ -125,3 +125,17 @@ export const S7Score = {
   ],
   pinned: { x: 1215, y: 405, w: 206, h: 137, t: 4.6, note: '"Pinned guests in place 1" (left untouched)' },
 } as const;
+
+/** s9b-chaos-cap.mp4 (tight hall T1 7 / T2 5, late Dimple family of 4). Rects measured with
+ *  getBoundingClientRect in the capture (capture/s9b.mjs) just before each press; `t` = clip s. */
+export const S9BT = {
+  capBox: { x: 368, y: 184, w: 1502, h: 80, t: 1.7, note: '"Most people allowed to change tables" row (picker + Preview re-seat)' },
+  select: { x: 368, y: 224, w: 236, h: 41, t: 1.7, press: 2.52, note: 'Chaos Cap select, set to 0 at 2.52 s, to 10 at 12.42 s' },
+  preview: { x: 616, y: 224, w: 180, h: 40, t: 3.75, press: 4.58, note: 'PREVIEW RE-SEAT (cap 0 at 4.58 s, cap 10 at 14.43 s)' },
+  infeasible: { x: 316, y: 306, w: 1568, h: 126, t: 5.43, until: 9.95, note: '"No plan fits with at most 0 people moving. Try 10." + proof line' },
+  previewCard: { x: 316, y: 306, w: 1568, h: 126, t: 15.28, until: 20.3, note: '"2 people would change tables, 4 added" + ACCEPT THIS PLAN' },
+  accept: { x: 368, y: 379, w: 183, h: 40, t: 19.44, press: 20.27, note: 'ACCEPT THIS PLAN' },
+  result: { x: 316, y: 85, w: 1568, h: 68, t: 21.11, note: '"2 guests moved, 4 added" banner (after accept)' },
+  movedChips: { x: 609, y: 1017, w: 146, h: 66, t: 21.7, note: 'Chetan Modi + Chetan Shah (moved, yellow outline) in T2; bottom chip runs off the page' },
+  newChip: { x: 354, y: 1017, w: 192, h: 33, t: 21.7, note: 'Dimple Bhatt NEW (dashed mint) in T1' },
+} satisfies Record<string, Target>;

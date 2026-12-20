@@ -122,7 +122,7 @@ export const S04Hall: React.FC<{ def: SceneDef; manifest: Manifest; debug?: bool
     wideKey(at(12.6) + 34, e, 0.86), wideKey(def.duration, e, 0.86), // the whole hall, SAVE HALL
   ], e);
   return (
-    <ProductScene def={def} debug={debug} captionFrom={44} captionTo={410}>
+    <ProductScene def={def} debug={debug} captionFrom={44} captionTo={365}>
       <Sequence durationInFrames={def.duration}>
         <Shot
           entry={e}

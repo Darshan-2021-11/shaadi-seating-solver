@@ -18,7 +18,7 @@ import { ProductScene } from './ProductScene';
 import { S11T } from '../targets';
 
 const A = { from: 0, dur: 212, trim: 5.6, rate: 1 };
-const V = { from: 212, dur: 148 };
+const V = { from: 212, dur: 118 }; // v2: tail cut 30 f
 
 const CW = 570, CH = 560, GAP = 40, CY = 196; // review: bigger cards, centred above the caption
 const X0 = (1920 - (3 * CW + 2 * GAP)) / 2;
@@ -150,7 +150,7 @@ export const S11Share: React.FC<{ def: SceneDef; manifest: Manifest; debug?: boo
   const ex = byFile(manifest, 's11-export-share.mp4');
   const view = byFile(manifest, 's11-view.mp4');
   return (
-    <ProductScene def={def} debug={debug} captionFrom={72} captionTo={352}>
+    <ProductScene def={def} debug={debug} captionFrom={72} captionTo={322}>
       <Sequence from={A.from} durationInFrames={A.dur}>
         <Shot
           entry={ex} trim={A.trim} rate={A.rate}

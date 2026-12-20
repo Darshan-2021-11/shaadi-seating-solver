@@ -6,7 +6,7 @@ import { Audio } from '@remotion/media';
 import { CUES, SFX_FILE, SFX_META, cueFrom, cueGain } from './cues';
 import { MUSIC_SRC, PASS_B_TRIM, XFADE, musicGain, passWeight } from './music';
 
-const FILM = 5100;
+const FILM = 5325;
 
 export const Soundtrack: React.FC<{
   music?: boolean;

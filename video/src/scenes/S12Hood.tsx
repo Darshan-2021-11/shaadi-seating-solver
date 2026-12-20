@@ -23,13 +23,19 @@ export const S12_BEATS = {
   title: 4,
   boundary: 10,
   ghosts: 18,
-  depart: 40, // dot leaves the browser
-  arrive: { amp: 56, apigw: 92, lambda: 124, sfn: 158, join: 196, ddb: 214 },
-  sam: 246,
-  titleOut: 280,
-  lift: 292,
-  tiles: [318, 336, 356],
-  caption2: 312,
+  // v2: re-timed to the new S12 line (Kokoro guide, scene s): "...in one SAM template" 3.5-5.4,
+  // "The fast solver runs first" 6.2-8.1 (Map x4 + PickBest), "about two cents..." 8.5-10.8,
+  // "The exact solver steps in only when it's needed" 11.4-14.6 (decision -> CP-SAT tile).
+  depart: 24, // dot leaves the browser
+  arrive: { amp: 38, apigw: 58, lambda: 80, sfn: 176, join: 214, ddb: 228 },
+  sam: 112,
+  titleOut: 226,
+  lift: 234,
+  tiles: [258, 276, 298],
+  caption2: 200, // caption 2 shows from caption2 + 70
+  decide: 336, // "Hard rule broken?" pill + dashed branch off the Step Functions card
+  cpsat: 356, // CP-SAT tile lands
+  caption3: 380,
 };
 const B = S12_BEATS;
 
@@ -262,7 +268,30 @@ const Branches: React.FC = () => {
   );
 };
 
-const CostTile: React.FC<{ x: number; w: number; at: number; label: string; value: string; unit?: string; tone: 'yellow' | 'blue' | 'dark'; slam?: boolean; top: number }> = ({ x, w, at, label, value, unit, tone, slam, top }) => {
+// v2: dashed fallback branch in screen space, from the lifted Step Functions card (after PickBest)
+// through a "Hard rule broken?" decision pill down to the CP-SAT tile. Lifted sfn card bottom
+// edge: y = 250 + (746 - 250) * 0.7 - 184 = 413; its right edge x = 960 + (1552 - 960) * 0.7 = 1374.
+const CpSatBranch: React.FC = () => {
+  const frame = useCurrentFrame();
+  if (frame < B.decide - 2) return null;
+  const draw = ramp(frame, B.decide, 18, EASE.swift);
+  const pill = ramp(frame, B.decide + 4, 12, EASE.overshoot);
+  const d = 'M 1330 414 L 1330 462 L 1590 462 L 1590 504';
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <svg width={1920} height={1080} style={{ position: 'absolute', left: 0, top: 0 }}>
+        <path d={d} fill="none" stroke={C.coral} strokeWidth={4} strokeDasharray="10 8" pathLength={1} />
+        <path d={d} fill="none" stroke={C.bg} strokeWidth={8} pathLength={1} strokeDasharray={1} strokeDashoffset={-draw} />
+      </svg>
+      <div style={{
+        position: 'absolute', left: 1460, top: 462, transform: `translate(-50%, -50%) scale(${pill})`, background: C.bg, border: `3px solid ${C.coral}`,
+        borderRadius: 10, padding: '4px 14px 3px', fontFamily: FONT.family, fontWeight: 800, fontSize: 26, color: C.coral, whiteSpace: 'nowrap', textTransform: 'uppercase', letterSpacing: '0.03em',
+      }}>Hard rule broken?</div>
+    </AbsoluteFill>
+  );
+};
+
+const CostTile: React.FC<{ x: number; w: number; at: number; label: string; value: string; unit?: string; tone: 'yellow' | 'blue' | 'dark'; slam?: boolean; top: number; vs?: number; sub?: string }> = ({ x, w, at, label, value, unit, tone, slam, top, vs = 104, sub }) => {
   const frame = useCurrentFrame();
   const t = frame - at;
   if (t < 0) return null;
@@ -288,10 +317,11 @@ const CostTile: React.FC<{ x: number; w: number; at: number; label: string; valu
       }}
     >
       <div style={{ fontFamily: FONT.family, fontWeight: 700, fontSize: 32, color: fg, opacity: tone === 'yellow' ? 0.85 : 0.9 }}>{label}</div>
-      <div style={{ fontFamily: FONT.family, fontWeight: 900, fontSize: 104, color: tone === 'dark' ? C.yellow : fg, lineHeight: 1.05, marginTop: 14, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
+      <div style={{ fontFamily: FONT.family, fontWeight: 900, fontSize: vs, color: tone === 'dark' ? C.yellow : fg, lineHeight: 1.05, marginTop: 14, letterSpacing: '-0.02em', whiteSpace: 'nowrap' }}>
         {value}
-        {unit && <span style={{ fontSize: 52, fontWeight: 800, marginLeft: 14, letterSpacing: 0 }}>{unit}</span>}
+        {unit && <span style={{ fontSize: Math.round(vs / 2), fontWeight: 800, marginLeft: 12, letterSpacing: 0 }}>{unit}</span>}
       </div>
+      {sub && <div style={{ fontFamily: FONT.family, fontWeight: 700, fontSize: 30, color: C.coral, marginTop: 16 }}>{sub}</div>}
     </div>
   );
 };
@@ -338,7 +368,7 @@ export const S12Hood: React.FC<{ def: SceneDef }> = ({ def }) => {
         <div
           style={{
             position: 'absolute', left: BOUND.x + BOUND.w - 40, top: BOUND.y + BOUND.h, transform: `translate(-100%, -50%) scale(${Math.max(0, samP).toFixed(3)})`,
-            transformOrigin: '100% 50%', background: C.yellow, color: C.onYellow, fontFamily: FONT.family, fontWeight: 900, fontSize: 34,
+            transformOrigin: '100% 50%', opacity: 1 - lift, background: C.yellow, color: C.onYellow, fontFamily: FONT.family, fontWeight: 900, fontSize: 34,
             padding: '10px 22px 9px', borderRadius: 10, textTransform: 'uppercase', letterSpacing: '0.04em', boxShadow: hardShadow(6, 6), whiteSpace: 'nowrap',
           }}
         >
@@ -353,9 +383,11 @@ export const S12Hood: React.FC<{ def: SceneDef }> = ({ def }) => {
         <RequestDot />
       </div>
       {/* cost tiles (measured, demo/cost-tuning.md) */}
-      <CostTile x={120} w={480} top={506} at={B.tiles[0]} label="Lambda memory" value="1769" unit="MB" tone="dark" />
-      <CostTile x={640} w={480} top={506} at={B.tiles[1]} label="Median billed" value="237" unit="ms" tone="blue" />
-      <CostTile x={1160} w={640} top={506} at={B.tiles[2]} label="Per 1000 solves" value="$0.0218" tone="yellow" slam />
+      <CostTile x={120} w={360} top={506} at={B.tiles[0]} label="Lambda memory" value="1769" unit="MB" tone="dark" vs={84} />
+      <CostTile x={500} w={360} top={506} at={B.tiles[1]} label="Median billed" value="237" unit="ms" tone="blue" vs={84} />
+      <CostTile x={880} w={480} top={506} at={B.tiles[2]} label="Per 1000 solves" value="$0.0218" tone="yellow" slam vs={84} />
+      <CpSatBranch />
+      <CostTile x={1380} w={420} top={506} at={B.cpsat} label="CP-SAT: only on fallback" value="Exact solver" tone="dark" vs={52} sub="~18x the cost if run first" />
       <div
         style={{
           position: 'absolute', right: 120, bottom: 92, display: 'flex', alignItems: 'center', gap: 14, opacity: ramp(frame, B.tiles[2] + 24, 14, EASE.out),
@@ -366,7 +398,8 @@ export const S12Hood: React.FC<{ def: SceneDef }> = ({ def }) => {
         Measured on the deployed solver · cost is an estimate
       </div>
       <Caption text={def.caption[0]} start={20} end={B.caption2 - 6} x={96} bottom={72} />
-      {frame >= B.caption2 && <Caption text={def.caption[1]} start={B.caption2 + 70} end={def.duration - 6} x={120} bottom={72} tone="dark" />}
+      {frame >= B.caption2 && <Caption text={def.caption[1]} start={B.caption2 + 70} end={B.caption3 - 6} x={120} bottom={72} tone="dark" />}
+      {frame >= B.caption3 - 6 && <Caption text={def.caption[2]} start={B.caption3} end={def.duration - 6} x={120} bottom={72} />}
     </AbsoluteFill>
   );
 };

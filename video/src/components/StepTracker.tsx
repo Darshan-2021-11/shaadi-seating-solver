@@ -9,7 +9,7 @@ import { C, FONT, alpha, hardShadow } from '../theme';
 import { EASE, mix, ramp } from '../lib/motion';
 
 export const TRACK_FROM = 660; // S3 start
-export const TRACK_TO = 4260; // S11 end
+export const TRACK_TO = 4485; // S11 end
 
 export const STEPS = ['Hall', 'Guests', 'Rules', 'Seat them', 'Share'] as const;
 
@@ -18,12 +18,13 @@ export const STEPS = ['Hall', 'Guests', 'Rules', 'Seat them', 'Share'] as const;
  *  the guest list) and returns to Seat them when RECALCULATE comes on screen (S9 local 139). */
 export const STEP_CHANGES: [number, number][] = [
   [660, 0], // S3 Events: new event form = Step 1 · Hall
-  [1440, 1], // S5 Guests
-  [1860, 2], // S6 Rules
-  [2280, 3], // S7 Solve (Seat them), S8 Pin
-  [3120, 1], // S9 Late RSVP: back on the guest list
-  [3259, 3], // S9 recalculate -> plan (S9 local 139 = segment B start)
-  [3900, 4], // S11 Share
+  [1395, 1], // S5 Guests
+  [1815, 2], // S6 Rules
+  [2235, 3], // S7 Solve (Seat them), S8 Pin
+  [2955, 1], // S9 Late RSVP: back on the guest list
+  [3094, 3], // S9 recalculate -> plan (S9 local 139 = segment B start)
+  [3405, 3], // S9b Chaos Cap: Seat them
+  [4155, 4], // S11 Share
 ];
 
 const stepAt = (f: number) => {

@@ -2,7 +2,7 @@
 
 Seat every wedding guest in seconds: elders near the heaters, wheelchair users at accessible tables, households together, feuding relatives apart. Built for the WeMakeDevs x AWS Builder Center Winter Hacks, December 2026.
 
-- Demo video: https://youtu.be/F159bglAXvs
+- Demo video: https://youtu.be/Ia-NRDlbCpE
 - Live app: https://main.d173emqz87pvbh.amplifyapp.com
 - Judge view: add `?demo=1` to the app URL to show a panel of the AWS activity behind each action.
 
@@ -31,14 +31,13 @@ What is finished and what is not:
 | Feature | Status |
 |---|---|
 | Events, hall editor, guests, rules, 4-seed solve, pins, keep-seats recalculation, drag edit, export, share | Done, live |
-| Chaos Cap re-seat with preview, Accept and Discard (CP-SAT) | Done, live |
+| Chaos Cap re-seat with preview, Accept and Discard (CP-SAT) | Done, live, shown in the video at 1:53 |
 | CP-SAT fallback when the heuristic breaks a hard rule | Done, live |
 | Every plan re-checked before it is saved (capacity, wheelchair, draughty elders, keep-apart, pins, all scoreboard numbers) | Done, but it reuses the solver's scoring code rather than a separate auditor |
 | Solver code has no AWS imports; only `seating/cpsat.py` imports OR-Tools, and only the cpsat Lambda loads it | Done; a test that enforces it is planned |
 | Protection against rule edits made while a solve is running (versioned snapshots, conditional writes) | Not done. Previews need an explicit Accept, and the app shows "plan out of date" after edits, but the server does not yet check versions |
 | Plain-English and voice rules with Amazon Bedrock | Partially done: built and tested, switched off (see below) |
 
-Note: the Chaos Cap and the CP-SAT fallback were built after the video was recorded, so they are not in the demo video.
 
 ## Amazon Bedrock: what happened
 

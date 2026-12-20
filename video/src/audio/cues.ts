@@ -19,6 +19,7 @@ import { S2_BEATS } from '../scenes/S02Title';
 import { S7_BEATS } from '../scenes/S07Solve';
 import { S12_BEATS } from '../scenes/S12Hood';
 import { S13_BEATS } from '../scenes/S13Close';
+import { S9B_BEATS } from '../scenes/S09bChaosCap';
 
 export type SfxName = 'tick' | 'tick-b' | 'pop' | 'thunk' | 'hit' | 'whoosh' | 'riser' | 'chime';
 
@@ -128,6 +129,13 @@ const LIST: Cue[] = [
   { at: F('S9', 246), sfx: 'chime', note: 'S9 result banner appears (page lands, f3366): No one moved, 4 added' },
   { at: F('S9', 388), sfx: 'thunk', db: -3, note: 'S9 freeze flash on the NEW chips' },
 
+  // --- S9b Chaos Cap ----------------------------------------------------------------------
+  ...presses('S9b', [S9B_BEATS.sel0, S9B_BEATS.prev0, S9B_BEATS.sel10, S9B_BEATS.prev10, S9B_BEATS.accept], 'S9b press'), // cap 0, Preview, cap 10, Preview, Accept
+  { at: F('S9b', S9B_BEATS.proof + 2), sfx: 'thunk', db: -2, note: 'S9b proof card: no plan fits with 0 moves' },
+  { at: F('S9b', S9B_BEATS.card + 2), sfx: 'pop', db: -1, note: 'S9b preview card: 2 would change tables' },
+  slab('S9b', 150),
+  { at: F('S9b', S9B_BEATS.result + 2), sfx: 'chime', note: 'S9b accepted: 2 guests moved, 4 added' },
+
   // --- S10 edit by hand ------------------------------------------------------------------
   slab('S10', 30),
   { at: F('S10', 67), sfx: 'tick', note: 'S10 grab chip' },
@@ -152,6 +160,9 @@ const LIST: Cue[] = [
   { at: F('S12', B12.tiles[1]), sfx: 'thunk', db: -2, note: 'S12 cost tile 237 ms' },
   { at: F('S12', B12.tiles[2]), sfx: 'hit', db: -2, note: 'S12 $0.0218 slam' },
   { at: F('S12', B12.caption2 + 78), sfx: 'thunk', db: -3, note: 'S12 caption 2 slab lands' },
+  { at: F('S12', B12.decide), sfx: 'tick-b', db: -2, note: 'S12 "Hard rule broken?" decision pill' },
+  { at: F('S12', B12.cpsat), sfx: 'thunk', db: -2, note: 'S12 CP-SAT fallback tile lands' },
+  { at: F('S12', B12.caption3 + 8), sfx: 'thunk', db: -3, note: 'S12 caption 3 slab lands' },
 
   // --- S13 close -------------------------------------------------------------------------
   { at: F('S13', B13.card), sfx: 'chime', note: 'S13 CTA card lands' },

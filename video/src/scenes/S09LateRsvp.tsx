@@ -23,7 +23,7 @@ import { S9T, centre, tapOn } from '../targets';
 const A1 = { from: 0, dur: 83, trim: 2.1, rate: 1.5 };
 const A2 = { from: 83, dur: 56, trim: 25.4, rate: 1.25 };
 const B = { from: 139, dur: 107, trim: 29.6, rate: 1.5 }; // step tracker: back to "Seat them" here (abs 3259)
-const R = { from: 246, dur: 234 };
+const R = { from: 246, dur: 204 }; // v2: tail cut 30 f (annotations finish at local ~180)
 const R_REMAP = speedRamp(36.4, [
   [38.4, 1.0], // re-seated plan + banner appear
   [30, 0], // hold 30 f on the banner
@@ -136,7 +136,7 @@ export const S09LateRsvp: React.FC<{ def: SceneDef; manifest: Manifest; debug?: 
   const frame = useCurrentFrame();
   void frame;
   return (
-    <ProductScene def={def} debug={debug} captionFrom={36} captionTo={472}>
+    <ProductScene def={def} debug={debug} captionFrom={36} captionTo={442}>
       <Sequence from={A1.from} durationInFrames={A1.dur}>
         <Shot
           entry={e} trim={A1.trim} rate={A1.rate}

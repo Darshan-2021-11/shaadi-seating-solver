@@ -19,6 +19,7 @@ import { S06Rules } from './scenes/S06Rules';
 import { S07Solve } from './scenes/S07Solve';
 import { S08Pin } from './scenes/S08Pin';
 import { S09LateRsvp } from './scenes/S09LateRsvp';
+import { S09bChaosCap } from './scenes/S09bChaosCap';
 import { S10Edit } from './scenes/S10Edit';
 import { S11Share } from './scenes/S11Share';
 import { S12Hood } from './scenes/S12Hood';
@@ -64,6 +65,9 @@ export const Explainer: React.FC<ExplainerProps> = ({ footage, voiceover, bgm, b
         </Sequence>
         <Sequence name="S9 Late RSVP" from={S('S9').from} durationInFrames={S('S9').duration}>
           <S09LateRsvp def={S('S9')} manifest={footage} debug={debug} />
+        </Sequence>
+        <Sequence name="S9b Chaos Cap" from={S('S9b').from} durationInFrames={S('S9b').duration}>
+          <S09bChaosCap def={S('S9b')} manifest={footage} debug={debug} />
         </Sequence>
         <Sequence name="S10 Edit by hand" from={S('S10').from} durationInFrames={S('S10').duration}>
           <S10Edit def={S('S10')} manifest={footage} debug={debug} />

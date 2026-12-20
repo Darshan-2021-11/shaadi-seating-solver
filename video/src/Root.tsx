@@ -13,7 +13,7 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="Explainer"
       component={Explainer}
-      durationInFrames={5100}
+      durationInFrames={5325}
       fps={30}
       width={1920}
       height={1080}
@@ -30,7 +30,7 @@ export const RemotionRoot: React.FC = () => {
     <Composition
       id="MusicSfx"
       component={Soundtrack}
-      durationInFrames={5100}
+      durationInFrames={5325}
       fps={30}
       width={320}
       height={180}
