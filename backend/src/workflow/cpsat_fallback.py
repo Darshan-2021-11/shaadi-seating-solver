@@ -36,17 +36,17 @@ def resolve(problem, pending: dict, previous, time_limit: float = TIME_LIMIT_S) 
                 "assignment": assignment_to_tables(problem, res.assignment),
                 "metrics": ev.metrics,
                 "candidates": pending.get("candidates", []),
-                "fallbackSeconds": res.seconds,
+                "fallbackMs": round(res.seconds * 1000),
             }
-        return {**pending, "fallbackSeconds": res.seconds}
+        return {**pending, "fallbackMs": round(res.seconds * 1000)}
     if res.status == "INFEASIBLE":
         return {
             **pending,
             "hardRulesImpossible": True,
             "message": IMPOSSIBLE_MESSAGE,
-            "fallbackSeconds": res.seconds,
+            "fallbackMs": round(res.seconds * 1000),
         }
-    return {**pending, "fallbackTimedOut": True, "fallbackSeconds": res.seconds}
+    return {**pending, "fallbackTimedOut": True, "fallbackMs": round(res.seconds * 1000)}
 
 
 def handler(event, context):
@@ -73,6 +73,6 @@ def handler(event, context):
         hardAfter=result["hardViolations"],
         impossible=bool(result.get("hardRulesImpossible")),
         timedOut=bool(result.get("fallbackTimedOut")),
-        seconds=result.get("fallbackSeconds"),
+        ms=result.get("fallbackMs"),
     )
     return {"eventId": event_id, "runId": run_id, "hardViolations": result["hardViolations"]}

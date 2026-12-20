@@ -54,6 +54,17 @@ def planned(repo, sfn):
     return eid, token, body["solve"]["runId"]
 
 
+def assert_no_floats(obj, path="item"):
+    """DynamoDB rejects Python floats; stored items must hold ints and strings only."""
+    assert not isinstance(obj, float), f"float at {path}"
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            assert_no_floats(v, f"{path}.{k}")
+    elif isinstance(obj, list):
+        for i, v in enumerate(obj):
+            assert_no_floats(v, f"{path}[{i}]")
+
+
 def add_late(eid, token, n=4):
     rows = [
         {"name": f"Late {i}", "household": "Late fam", "group": "Groom family"} for i in range(n)
@@ -74,6 +85,7 @@ def test_preview_does_not_overwrite_plan(repo, planned):
     p = body["preview"]
     assert p["status"] in ("OPTIMAL", "FEASIBLE")
     assert p["solve"]["status"] == "PREVIEW"
+    assert_no_floats(repo.get_solve(eid, p["solve"]["runId"]))
     assert p["moved"] <= 10 and p["added"] == 4
     assert p["solve"]["result"]["hardViolations"] == 0
     # The event still shows the old plan; the preview is not "latest".
@@ -228,6 +240,7 @@ def test_broken_plan_is_held_then_fixed_by_cpsat(repo, planned, monkeypatch):
     assert item["status"] == "DONE"
     assert item["result"]["solver"] == "cpsat-fallback"
     assert item["result"]["hardViolations"] == 0
+    assert_no_floats(item)
     assert "pendingResult" not in item or item["pendingResult"] is None
 
 

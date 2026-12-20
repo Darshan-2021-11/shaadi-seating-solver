@@ -1,15 +1,18 @@
 """Live check for the Chaos Cap re-seat (CP-SAT) and the CP-SAT fallback. urllib and boto3 only.
 
 Usage: python scripts/check_chaos_cap.py --stack shaadi-seating-cpsat --region ap-south-1
+       [--api-url https://...]  (skips the CloudFormation lookup)
 
 1. Creates the demo event, imports the fixture, runs full solves (counts how often the CP-SAT
    fallback fires; the demo fixture should never need it).
 2. Adds 4 late guests (POST .../guests/rsvp), calls POST .../reseat-preview with caps 0, 10, 50
    (prints status, moves, wall time), checks the plan is not overwritten, accepts one preview and
    checks it is the latest solve.
-3. Creates a hall that cannot be seated (two 3-seat tables, three 2-person households) and checks
+3. Tight hall: manual plan plus a late household of 4. Cap 0 must be proven INFEASIBLE (suggests
+   10); cap 10 must move exactly 3.
+4. Creates a hall that cannot be seated (two 3-seat tables, three 2-person households) and checks
    the fallback proves it impossible (hardRulesImpossible) while keeping the annealing plan.
-4. Deletes both events. Last line: CHECK_CHAOS_CAP PASS or FAIL.
+5. Deletes the events. Last line: CHECK_CHAOS_CAP PASS or FAIL.
 """
 
 import argparse
@@ -106,6 +109,9 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--stack", required=True)
     ap.add_argument("--region", required=True)
+    ap.add_argument(
+        "--api-url", help="skip the CloudFormation lookup (use when boto3 TLS is flaky)"
+    )
     args = ap.parse_args()
 
     check = "stack_outputs"
@@ -113,7 +119,7 @@ def main() -> int:
     events: list[tuple[str, dict]] = []
     failed = None
     try:
-        base = stack_outputs(args.stack, args.region)["HttpApiUrl"].rstrip("/")
+        base = (args.api_url or stack_outputs(args.stack, args.region)["HttpApiUrl"]).rstrip("/")
         print(f"CHECK {check} PASS api={base}")
 
         check = "create_and_import"
@@ -131,7 +137,7 @@ def main() -> int:
         for i in range(FULL_SOLVES):
             run_id, res, secs = solve_and_wait(base, eid, auth, {})
             expect(res["hardViolations"] == 0, f"hard {res['hardViolations']}")
-            if res.get("solver") != "annealing" or "fallbackSeconds" in res:
+            if res.get("solver") != "annealing" or "fallbackMs" in res:
                 fired += 1
             first_run = run_id
             print(
@@ -193,6 +199,49 @@ def main() -> int:
         )
         print(f"CHECK {check} PASS run={accepted['runId']} solver={accepted['result']['solver']}")
 
+        check = "tight_hall_cap_proof"
+        tight = {
+            "name": "Tight",
+            "tables": [
+                {"label": "T1", "capacity": 6, "warmth": "neutral", "accessible": True},
+                {"label": "T2", "capacity": 6, "warmth": "neutral", "accessible": True},
+            ],
+        }
+        eid3, auth3, ev3 = create_event(base, tight)
+        events.append((eid3, auth3))
+        t1, t2 = (t["id"] for t in ev3["tables"])
+        rows = ["name,household,group,tags"]
+        rows += [f"A{i},House A,," for i in range(3)] + [f"B{i},House B,," for i in range(3)]
+        rows += [f"C{i},House C,," for i in range(2)]
+        status, body, _ = request(
+            "POST", f"{base}/events/{eid3}/guests", {"csv": "\n".join(rows)}, auth3
+        )
+        expect(status == 201, f"import 3 status {status}")
+        seat = {g["id"]: (t2 if g["name"].startswith("B") else t1) for g in body["guests"]}
+        status, body, _ = request(
+            "POST", f"{base}/events/{eid3}/solves", {"manualAssignment": seat}, auth3
+        )
+        expect(status == 201, f"manual plan status {status}")
+        late = [{"name": f"D{i}", "household": "House D"} for i in range(4)]
+        status, body, _ = request("POST", f"{base}/events/{eid3}/guests/rsvp", {"add": late}, auth3)
+        expect(status == 200, f"rsvp 3 status {status}")
+        got = {}
+        for cap in (0, 10):
+            p, wall = preview(base, eid3, auth3, cap)
+            got[cap] = p
+            print(
+                f"  cap={cap}: status={p['status']} moved={p.get('moved')} "
+                f"suggestedCap={p.get('suggestedCap')} solver_s={p['seconds']} wall={wall:.2f}s"
+            )
+            print(f"    {p['message']}")
+        expect(got[0]["status"] == "INFEASIBLE" and got[0]["solve"] is None, "cap 0 not infeasible")
+        expect(got[0]["suggestedCap"] == 10, f"suggestedCap {got[0]['suggestedCap']}")
+        expect(
+            got[10]["status"] in ("OPTIMAL", "FEASIBLE") and got[10]["moved"] == 3, "cap 10 plan"
+        )
+        expect(got[10]["added"] == 4, "added guests miscounted")
+        print(f"CHECK {check} PASS")
+
         check = "fallback_impossible_hall"
         hall = {
             "name": "Impossible",
@@ -226,7 +275,7 @@ def main() -> int:
                 f"  status={body['solve']['status']} hard={res['hardViolations']} "
                 f"solver={res.get('solver')} impossible={res.get('hardRulesImpossible')} "
                 f"timedOut={res.get('fallbackTimedOut')} "
-                f"fallbackSeconds={res.get('fallbackSeconds')} "
+                f"fallbackMs={res.get('fallbackMs')} "
                 f"wall={time.perf_counter() - t0:.1f}s"
             )
             expect(res.get("hardRulesImpossible") is True, "hardRulesImpossible not set")
