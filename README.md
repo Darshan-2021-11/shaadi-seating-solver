@@ -43,6 +43,71 @@ flowchart LR
 
 The browser loads the React app from Amplify Hosting and calls the API. Lambda handlers read and write one DynamoDB table. "Find seating plan" starts a Step Functions Express execution. Its Map state runs four solver Lambdas, PickBest stores the best plan, and the browser polls until the plan is ready. Lambda is Python 3.12 on arm64, with X-Ray tracing on and CloudWatch Logs kept for 7 days.
 
+### How a solve runs
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API Gateway + Lambda
+  participant S as Step Functions Express
+  participant W as 4 solve workers (Lambda)
+  participant P as PickBest (Lambda)
+  participant D as DynamoDB
+  B->>A: POST /events/{id}/solves
+  A->>D: write SOLVE# run (RUNNING)
+  A->>S: start execution
+  S->>W: Map: seeds 1-4 in parallel
+  W->>D: read hall, guests, rules (and the previous plan for a late RSVP)
+  W-->>P: 4 candidate plans with scores
+  P->>D: write best plan (DONE)
+  B->>A: GET /solves/{runId} (poll)
+  A-->>B: plan, scoreboard, violations
+```
+
+## The seating algorithm
+
+The solver lives in `backend/src/seating/` (plain Python, no dependencies) and is a heuristic: it finds a good plan fast, it does not prove the plan is the best possible one.
+
+**1. Group guests into units.** Guests of the same household, and guests joined by a "keep together" rule, are merged into one unit (union-find). The solver only ever moves whole units, so families are never split.
+
+**2. Score a plan.** Each table gets a score; the plan's score is the sum.
+
+| Rule | Type | Weight |
+|---|---|---|
+| Table over capacity, wheelchair user at a table without wheelchair space, elder at a draughty table, "keep apart" pair at one table, pinned guest off their table | hard | -1000 each |
+| Elder at a warm table | soft | +6 |
+| Any guest at a warm table | soft | +1 |
+| Guest at a draughty table | soft | -1 |
+| Pair of guests from the same group at one table | soft | +1 |
+| Late RSVP re-seat: an existing guest moved from their old table | soft | -6 each |
+
+Hard rules are scored with a big penalty rather than forbidden, so the solver always returns a plan. If a hard rule cannot be met (for example more wheelchair users than wheelchair seats), the plan lists the exact violations instead of failing silently.
+
+**3. Greedy start.** Units that are hardest to place go first: wheelchair users, then elders, then larger units. Each goes to the table that gains the most score without breaking a hard rule. Pinned units start at their pin table and never move. For a late RSVP, everyone starts at their old table and only the new guests are placed greedily.
+
+**4. Simulated annealing.** 20,000 random steps: move one unit to another table, or swap two units. A step that improves the score is kept; a worse step is sometimes kept, with a probability that falls as the "temperature" cools from 2.0 to 0.01, so the search can escape local dead ends. The best plan seen is returned.
+
+**5. Four seeds in parallel.** Step Functions runs the same search with seeds 1 to 4 in four Lambdas at once and keeps the highest score. A run is deterministic for a given seed, so a plan can be reproduced.
+
+### Why it handles 400 guests
+
+The app allows up to 400 guests and 400 seats per event (2 to 20 seats per table), which covers most Indian wedding receptions. The search scales well to that size because:
+
+- **The step count is fixed.** It always runs 20,000 steps, whatever the guest count.
+- **Each step is cheap.** A move or swap changes two tables, and only those two tables are re-scored. The cost of a step depends on table size (at most 20 guests), not on how many guests there are.
+- **Units shrink the problem.** 400 guests in households of 3 to 5 become roughly 100 units to place.
+- **Hard cases go first.** The greedy start places wheelchair users, elders and big families first, so the annealing begins from a sensible plan.
+
+Measured on a laptop (one seed, local Python, synthetic halls):
+
+| Guests | Tables | Time per seed |
+|---|---|---|
+| 120 (demo wedding) | 14 x 10 | about 0.22 s |
+| 380 | 36 x 11 | about 0.23 s |
+| 400 | 40 x 10 | about 0.24 s |
+
+The time stays flat because the step count is fixed. On Lambda (1769 MB, arm64) the demo wedding bills a median of 237 ms per worker (`demo/cost-tuning.md`), and the four seeds run at the same time. The trade-off is that a bigger hall gets the same number of steps, so quality per guest drops slowly as events grow. Raising the step count for big events is a one-line change.
+
 ### Data model
 
 One DynamoDB table with on-demand billing, keys `PK` and `SK`, and TTL on `expiresAt`. All items of an event share one `PK`:
