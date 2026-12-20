@@ -76,5 +76,5 @@ Built with Claude Code (Anthropic), using Claude Opus, Sonnet and Haiku agents t
 ## Links
 
 - Repository: https://github.com/Darshan-2021-11/shaadi-seating-solver
-- Demo video: TODO (YouTube link coming)
+- Demo video: https://youtu.be/F159bglAXvs
 - Live app: https://main.d173emqz87pvbh.amplifyapp.com

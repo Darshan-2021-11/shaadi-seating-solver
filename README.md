@@ -2,7 +2,7 @@
 
 Seat every wedding guest in seconds: elders near the heaters, wheelchair users at accessible tables, households together, feuding relatives apart. Built for the WeMakeDevs x AWS Builder Center Winter Hacks, December 2026.
 
-- Demo video: TODO (YouTube link coming)
+- Demo video: https://youtu.be/F159bglAXvs
 - Live app: https://main.d173emqz87pvbh.amplifyapp.com
 - Judge view: add `?demo=1` to the app URL to show a panel of the AWS activity behind each action.
 
