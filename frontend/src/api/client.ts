@@ -34,7 +34,7 @@ export class ApiError extends Error {
 
 const enc = encodeURIComponent;
 
-/** T33: a request that has not finished after this long is aborted, so no page waits forever on a stalled connection. */
+/** A request that has not finished after this long is aborted, so no page waits forever on a stalled connection. */
 export const REQUEST_TIMEOUT_MS = 15_000;
 /** Idempotent GETs use a shorter per-attempt timeout and are retried on stalls (never on HTTP responses). */
 export const GET_TIMEOUT_MS = 8_000;
@@ -45,7 +45,7 @@ export function isTimeout(err: unknown): boolean {
 }
 
 /** Extra write added by the 2026-12-19T16:35Z change (DELETE /events/{eventId}/constraints/{constraintId}).
- * Kept outside the ApiClient contract of ARCHITECTURE §6.1; check support with hasDeleteConstraint. */
+ * Kept outside the core ApiClient contract; check support with hasDeleteConstraint. */
 export interface DeleteConstraintResponse {
   deleted: string;
 }
@@ -58,7 +58,7 @@ export function hasDeleteConstraint<T extends object>(client: T): client is T & 
   return typeof (client as Partial<ConstraintDeleter>).deleteConstraint === "function";
 }
 
-/** Extra write added by T14a (DELETE /events/{eventId}); outside the ApiClient contract of ARCHITECTURE §6.1. */
+/** Extra write added (DELETE /events/{eventId}); outside the core ApiClient contract. */
 export interface DeleteEventResponse {
   deleted: string;
 }

@@ -56,7 +56,7 @@ async function recalc(next: ReturnType<typeof t22Solve>) {
   fireEvent.click(within(banner).getByRole("button", { name: "Recalculate (keep most seats)" }));
 }
 
-describe("T34 re-seat result notice", () => {
+describe("re-seat result notice", () => {
   it("shows moved and added counts from metrics after a keep-seats recalculation", async () => {
     await recalc(withMetrics("r2", moved2, 3, 2));
     const el = await screen.findByTestId("reseat-result");

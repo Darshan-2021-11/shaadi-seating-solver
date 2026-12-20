@@ -1,0 +1,10 @@
+node_modules/
+out/
+build/
+.remotion/
+capture/node_modules/
+capture/raw/
+capture/storage.json
+capture/state.json
+*.log
+.remotion-bundle-*/

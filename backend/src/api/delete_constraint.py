@@ -1,4 +1,4 @@
-"""DELETE /events/{eventId}/constraints/{constraintId} (ARCHITECTURE.md §6, AP9).
+"""DELETE /events/{eventId}/constraints/{constraintId}.
 
 Removes one rule. Stored solve results are left as they are.
 """

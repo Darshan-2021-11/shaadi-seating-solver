@@ -1,4 +1,4 @@
-"""HTTP helpers for API Gateway HTTP API (payload 2.0) handlers (ARCHITECTURE.md §6)."""
+"""HTTP helpers for API Gateway HTTP API (payload 2.0) handlers."""
 
 import base64
 import functools
@@ -110,7 +110,7 @@ def require_token(event: dict, meta: dict) -> None:
 
 
 def require_read_access(event: dict, meta: dict) -> None:
-    """Read routes (R2 F4): the edit token or the read-only x-view-token."""
+    """Read routes: the edit token or the read-only x-view-token."""
     headers = event.get("headers") or {}
     token = headers.get("x-view-token")
     stored = meta.get("viewTokenHash")
@@ -133,7 +133,7 @@ GRACE_DAYS = 7
 
 
 def expires_at_for_end_date(end_date: date) -> int:
-    """End of end_date (23:59:59 IST) plus 7 days, as epoch seconds (R2 F7)."""
+    """End of end_date (23:59:59 IST) plus 7 days, as epoch seconds."""
     end = datetime(end_date.year, end_date.month, end_date.day, 23, 59, 59, tzinfo=IST)
     return int(end.timestamp()) + GRACE_DAYS * 86400
 

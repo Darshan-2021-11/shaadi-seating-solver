@@ -1,4 +1,4 @@
-"""Live check of the read-only share link (R2 F4, T19a)."""
+"""Live check of the read-only share link."""
 
 import argparse
 import json

@@ -31,7 +31,7 @@ export function useReseat(
     alive.current = true;
     return () => {
       alive.current = false;
-      // T33: stop a pending poll sleep so no timer outlives the page.
+      // Stop a pending poll sleep so no timer outlives the page.
       if (wake.current) {
         clearTimeout(wake.current.timer);
         wake.current.done();

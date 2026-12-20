@@ -1,4 +1,4 @@
-"""GET /events/{eventId}/solves/{runId} (ARCHITECTURE.md §6, AP6)."""
+"""GET /events/{eventId}/solves/{runId}."""
 
 from api.deps import get_repo
 from api.http import ApiError, handle_errors, json_response, path_param, require_read_access

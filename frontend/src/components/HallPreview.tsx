@@ -3,7 +3,7 @@ import type { NewTable, TableView } from "../api/types";
 
 type Props = {
   tables: NewTable[] | TableView[];
-  /** T09: when given, warm and neutral tiles become buttons that toggle the heater. */
+  /** When given, warm and neutral tiles become buttons that toggle the heater. */
   onToggleWarmth?: (tableId: string) => void;
 };
 

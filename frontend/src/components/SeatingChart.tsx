@@ -38,7 +38,7 @@ export interface ChipHighlight {
   added: ReadonlySet<string>;
 }
 
-/** F6: edit mode. The chart shows `assignment` and `violations` instead of the saved plan's. */
+/** Edit mode. The chart shows `assignment` and `violations` instead of the saved plan's. */
 export interface ChartEdit {
   assignment: Record<string, string[]>;
   violations: Violation[];

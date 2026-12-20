@@ -1,4 +1,4 @@
-"""R2 F2 (PIN rules) and F3 (late RSVP, keepSeatsFrom re-solve), task T18a."""
+"""PIN rules, late RSVP and keepSeatsFrom re-solve."""
 
 import hashlib
 import importlib.util
@@ -32,7 +32,7 @@ HALL = json.loads(HALL_PATH.read_text())
 SEEDS = (1, 2, 3, 4)
 
 # sha256 of json.dumps(sorted(assignment.items())) for the demo problem, seeds 1-4, default
-# iterations, computed on main at f0a07ef before T18a changed the solver.
+# Iterations, computed on main at f0a07ef before pins were added to the solver.
 BASELINE_PLAN_HASHES = {
     1: "141fbeedbcd77e20f56f740e3af34cc3a5697c40c886c306bfef8ecc8625ff22",
     2: "a9a829ef0ba01cca3a545edb5185cd917bd9eb3f33084d19545ac784d4a14b43",
@@ -438,7 +438,7 @@ def test_keep_seats_from_after_family_of_4(repo, sfn, imported, capsys):
     m = second["metrics"]
     with capsys.disabled():
         print(
-            f"\n[T18a] keepSeatsFrom demo: guestsMoved={m['guestsMoved']} "
+            f"\nkeepSeatsFrom demo: guestsMoved={m['guestsMoved']} "
             f"guestsAdded={m['guestsAdded']} pinsKept={m['pinsKept']} "
             f"hard={second['hardViolations']} score={second['score']}"
         )

@@ -1,6 +1,6 @@
-"""POST /events/{eventId}/solves (ARCHITECTURE.md §6, §7.2, AP5). Starts the solve workflow.
+"""POST /events/{eventId}/solves. Starts the solve workflow.
 
-Optional body `{"keepSeatsFrom": runId}` (R2 F3): re-solve starting from that DONE run's plan
+Optional body `{"keepSeatsFrom": runId}`: re-solve starting from that DONE run's plan
 with the MOVE_PENALTY term on. The run id is stored on the new SOLVE item, where the workers
 read it."""
 
@@ -39,7 +39,7 @@ def handler(event, context):
         raise ApiError(404, "NOT_FOUND", "Event not found")
     require_token(event, meta)
     body = parse_json_body(event)
-    if "manualAssignment" in body:  # R2 F6: synchronous manual save, no workflow
+    if "manualAssignment" in body:  # Synchronous manual save, no workflow
         problem = repo.load_problem(event_id)
         solve = save_manual(repo, event_id, meta, problem, body["manualAssignment"])
         return json_response(201, {"solve": solve})

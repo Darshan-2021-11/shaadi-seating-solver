@@ -1,4 +1,4 @@
-"""workflow.mark_failed (ARCHITECTURE.md §7.3, AP8): records a failed solve."""
+"""workflow.mark_failed: records a failed solve."""
 
 import json
 

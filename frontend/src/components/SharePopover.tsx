@@ -9,7 +9,7 @@ function shareUrl(eventId: string, viewToken: string): string {
   return `${window.location.origin}/#/v/${encodeURIComponent(eventId)}?t=${encodeURIComponent(viewToken)}`;
 }
 
-/** F4 in the Plan action bar: a "Share link" button that opens a popover with the read-only link and Copy.
+/** Plan action bar: a "Share link" button that opens a popover with the read-only link and Copy.
  * The view token is shown once and kept only in this component's state. */
 export default function SharePopover({ eventId, anchorRef }: { eventId: string; anchorRef: RefObject<HTMLElement | null> }) {
   const popId = useId();

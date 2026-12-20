@@ -1,8 +1,8 @@
-"""Seating search: greedy start, simulated annealing, best-of-seeds (ARCHITECTURE.md §4.9).
+"""Seating search: greedy start, simulated annealing, best-of-seeds.
 
-The search places whole units (§4.2), never single guests, so TOGETHER_SPLIT is always 0 in its
-output. A unit with a pinned member (PIN rule, R2 F2) starts at its pin table and never moves.
-With `previous` (the keepSeatsFrom plan, R2 F3) units start at their old table, new units are
+The search places whole units, never single guests, so TOGETHER_SPLIT is always 0 in its
+output. A unit with a pinned member (PIN rule) starts at its pin table and never moves.
+With `previous` (the keepSeatsFrom plan) units start at their old table, new units are
 placed greedily, and the objective gains -MOVE_PENALTY per guest away from their old table.
 Without pins or `previous` the run is identical to the original solver.
 A run is deterministic for a given (problem, seed, iterations): the only randomness is
@@ -220,7 +220,7 @@ def solve(
 
 
 def solution_to_candidate(solution: Solution, problem: Problem) -> dict:
-    """The candidate JSON of ARCHITECTURE.md §7.3; only ints, strings, lists and dicts."""
+    """The candidate JSON; only ints, strings, lists and dicts."""
     e = solution.evaluation
     return {
         "seed": solution.seed,

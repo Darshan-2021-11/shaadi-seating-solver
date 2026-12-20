@@ -1,4 +1,4 @@
-"""POST /events/{eventId}/guests/rsvp (R2 F3, AP11). Late RSVP: add and remove guests.
+"""POST /events/{eventId}/guests/rsvp. Late RSVP: add and remove guests.
 
 Body `{"add": [GuestRow], "remove": [guestId]}`. New guests get new ids (never reused).
 Removing a guest also deletes the rules that name them. The GUESTS item is rewritten under an

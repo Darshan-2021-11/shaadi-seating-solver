@@ -1,4 +1,4 @@
-"""POST /events/{eventId}/evaluate (R2 F6). Scores an assignment; reads only, never writes."""
+"""POST /events/{eventId}/evaluate. Scores an assignment; reads only, never writes."""
 
 from api.deps import get_repo
 from api.http import (

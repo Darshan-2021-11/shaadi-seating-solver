@@ -1,4 +1,4 @@
-"""PATCH /events/{eventId} (ARCHITECTURE.md §6, R2 F7): change the event end date.
+"""PATCH /events/{eventId}: change the event end date.
 
 Rewrites expiresAt on every item of the event (META, GUESTS, CON#*, SOLVE#*).
 """

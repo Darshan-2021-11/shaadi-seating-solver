@@ -1,4 +1,4 @@
-"""Live check for evaluate and manual plan save (T21a, R2 F6). Uses urllib and boto3 only.
+"""Live check for evaluate and manual plan save. Uses urllib and boto3 only.
 
 Usage: python scripts/check_manual.py --stack shaadi-seating-sandbox --region ap-south-1
 """
@@ -145,7 +145,7 @@ def main() -> int:
         expect(latest["runId"] == saved["runId"], "event latestSolve is not the manual plan")
         expect(latest["result"].get("source") == "manual", "latest source is not manual")
         status, body = request("GET", ev_url + "/solves/latest", headers=auth)
-        if status == 200:  # route exists once T19a is deployed
+        if status == 200:  # Route exists once the share route is deployed
             expect(body["solve"]["runId"] == saved["runId"], "solves/latest is not the manual plan")
         print(f"CHECK {check} PASS")
 

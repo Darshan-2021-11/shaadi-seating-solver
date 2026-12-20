@@ -1,4 +1,4 @@
-"""Live check for R2 F8 (edit the hall after creation, T27a). urllib only; not run by CI.
+"""Live check for (edit the hall after creation). urllib only; not run by CI.
 
 Usage: python scripts/check_hall_edit.py --stack shaadi-seating-sandbox --region ap-south-1 \
     --csv demo/fixtures/sharma-verma-wedding.csv --hall demo/fixtures/hall-demo.json

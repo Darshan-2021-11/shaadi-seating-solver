@@ -1,6 +1,6 @@
-"""POST /events/{eventId}/constraints (ARCHITECTURE.md §4.7, §6, AP4). Adds one rule.
+"""POST /events/{eventId}/constraints. Adds one rule.
 
-Kinds APART and TOGETHER take 2 guest ids; PIN (R2 F2) takes 1 guest id and a tableId."""
+Kinds APART and TOGETHER take 2 guest ids; PIN takes 1 guest id and a tableId."""
 
 from api.deps import get_repo
 from api.http import (

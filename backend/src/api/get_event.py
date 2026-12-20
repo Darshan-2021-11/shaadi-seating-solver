@@ -1,4 +1,4 @@
-"""GET /events/{eventId} (ARCHITECTURE.md §6)."""
+"""GET /events/{eventId}."""
 
 import os
 

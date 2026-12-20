@@ -1,4 +1,4 @@
-"""keepSeatsFrom lookup for the solve workflow (R2 F3).
+"""keepSeatsFrom lookup for the solve workflow.
 
 start_solve stores `keepSeatsFrom` on the new SOLVE item. The Map ItemSelector passes each worker
 its runId, so it reads its own run. Only when runId is missing (old executions) does it fall back

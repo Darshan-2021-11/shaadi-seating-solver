@@ -1,4 +1,4 @@
-"""POST /events/{eventId}/tables/{tableId}/warmth (stretch T09, "Heater tripped"; R2 F8).
+"""POST /events/{eventId}/tables/{tableId}/warmth.
 
 Sets one table to "warm", "neutral" or "draughty". Draughty is refused (422
 CONFLICTING_CONSTRAINTS) while an elder's household is pinned to that table.

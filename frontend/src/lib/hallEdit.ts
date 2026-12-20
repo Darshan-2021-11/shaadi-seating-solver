@@ -1,7 +1,7 @@
 import type { HallTableInput, NewTable, TableView, Warmth } from "../api/types";
 import { MAX_TOTAL_SEATS } from "./hall";
 
-/** One tile in the hall editor. `key` is a stable React key; `id` is set for tables that already exist (F8). */
+/** One tile in the hall editor. `key` is a stable React key; `id` is set for tables that already exist. */
 export interface EditTable {
   key: string;
   id?: string;

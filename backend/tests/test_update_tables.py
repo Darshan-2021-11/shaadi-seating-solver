@@ -1,4 +1,4 @@
-"""R2 F8: PUT /events/{eventId}/tables, draughty set-warmth, keepSeatsFrom with removed tables."""
+"""PUT /events/{eventId}/tables, draughty set-warmth, keepSeatsFrom with removed tables."""
 
 import json
 

@@ -1,4 +1,4 @@
-"""Input and problem validation (ARCHITECTURE.md §4.7)."""
+"""Input and problem validation."""
 
 import secrets
 from dataclasses import replace
@@ -138,7 +138,7 @@ def validate_problem(problem: Problem) -> None:
 
 
 def _check_pins(problem: Problem, units: list[Unit], unit_of: dict[str, str]) -> None:
-    """R2 F2 pin rules, in the contract's order. INVALID_CONSTRAINT for a pin that can never
+    """Pin rules, in the contract's order. INVALID_CONSTRAINT for a pin that can never
     hold on its own; CONFLICTING_CONSTRAINTS when two rules contradict each other."""
     pins = [c for c in problem.constraints if c.kind == "PIN"]
     if not pins:

@@ -1,4 +1,4 @@
-/** F7 date helpers. The contract works in UTC dates: endDate must be today or later and at most 365 days ahead. */
+/** Date helpers. The contract works in UTC dates: endDate must be today or later and at most 365 days ahead. */
 const DAY_MS = 86_400_000;
 
 export function todayUtc(now: number = Date.now()): string {

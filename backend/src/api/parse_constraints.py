@@ -1,4 +1,4 @@
-"""POST /events/{eventId}/constraints/parse (R2 contract F1). Proposes rules; saves nothing."""
+"""POST /events/{eventId}/constraints/parse. Proposes rules; saves nothing."""
 
 from api import bedrock_parse as bp
 from api.deps import get_repo

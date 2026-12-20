@@ -1,4 +1,4 @@
-"""DELETE /events/{eventId} (ARCHITECTURE.md §6, AP10).
+"""DELETE /events/{eventId}.
 
 Deletes every item of one event (META, GUESTS, CON#*, SOLVE#*), META last so a
 half-finished delete can be retried with the same token. A running solve is not

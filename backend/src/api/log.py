@@ -1,4 +1,4 @@
-"""Structured JSON logging (ARCHITECTURE.md §10). Never log names, CSV text or tokens."""
+"""Structured JSON logging. Never log names, CSV text or tokens."""
 
 import json
 from datetime import UTC, datetime

@@ -1,4 +1,4 @@
-"""Live check for pins and late-RSVP re-solve (T18a, R2 F2 and F3). Uses urllib and boto3 only.
+"""Live check for pins and late-RSVP re-solve. Uses urllib and boto3 only.
 
 Usage: python scripts/check_rsvp.py --stack shaadi-seating-sandbox --region ap-south-1
 

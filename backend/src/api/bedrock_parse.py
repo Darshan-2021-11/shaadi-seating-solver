@@ -1,4 +1,4 @@
-"""Plain-English rules via Amazon Bedrock Converse (tasks/R2-FEATURES-CONTRACT.md F1).
+"""Plain-English rules via Amazon Bedrock Converse.
 
 Pure except for `call_model`, which uses the injectable Bedrock client. Guest names are sent
 to Bedrock in ap-south-1 and never logged. Raw model text is never returned to the client.

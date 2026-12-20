@@ -1,4 +1,4 @@
-"""JSON views with the exact keys of ARCHITECTURE.md §6."""
+"""JSON views with the exact keys the API returns."""
 
 import os
 

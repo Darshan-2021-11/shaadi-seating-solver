@@ -1,4 +1,4 @@
-"""Shared urllib helper for the live check and smoke scripts (T32).
+"""Shared urllib helper for the live check and smoke scripts.
 
 Retries only connection and handshake errors that happen before any HTTP response.
 HTTP error statuses are returned to the caller, never retried.

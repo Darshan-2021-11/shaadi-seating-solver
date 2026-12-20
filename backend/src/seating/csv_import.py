@@ -1,4 +1,4 @@
-"""Guest CSV import (ARCHITECTURE.md §4.8)."""
+"""Guest CSV import."""
 
 import csv
 import io
@@ -48,7 +48,7 @@ def _clean_fields(name: str, household: str, group: str, raw_tags) -> tuple:
 
 
 def guest_from_row(row, guest_id: str, where: str) -> Guest:
-    """One late-RSVP GuestRow (R2 F3): the CSV columns as JSON. `name` is required;
+    """One late-RSVP GuestRow: the CSV columns as JSON. `name` is required;
     `household`, `group` are strings or null; `tags` is a ';'-separated string or a list;
     `elder` and `wheelchair` are optional booleans that add the tag. Raises INVALID_GUEST
     with a message starting with `where`."""

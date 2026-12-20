@@ -1,4 +1,4 @@
-"""Live check for DELETE /events/{eventId} (T14a). Uses urllib and boto3 only.
+"""Live check for DELETE /events/{eventId}. Uses urllib and boto3 only.
 
 Usage: python scripts/check_event_delete.py --stack shaadi-seating-sandbox --region ap-south-1
 """

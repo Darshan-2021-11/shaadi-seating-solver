@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("T33 switching events", () => {
+describe("switching events", () => {
   it("sidebar select A -> B -> A", async () => {
     seed("A", "Sharma wedding");
     seed("B", "Mehta wedding");
@@ -126,7 +126,7 @@ describe("T33 switching events", () => {
   });
 });
 
-describe("T33 request timeout", () => {
+describe("request timeout", () => {
   function hung() {
     return vi.fn((_u: string, init?: RequestInit) =>
       new Promise((_r, rej) => init?.signal?.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")))),

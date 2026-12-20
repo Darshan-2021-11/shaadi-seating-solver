@@ -1,0 +1,952 @@
+[
+ {
+  "file": "footage/still-events.png",
+  "scene": "S2,S3",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "active",
+    "x": 1100,
+    "y": 303
+   },
+   {
+    "t": 0,
+    "label": "past",
+    "x": 1100,
+    "y": 730
+   }
+  ]
+ },
+ {
+  "file": "footage/s3-events.mp4",
+  "scene": "S3",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 17.03,
+  "moments": [
+   {
+    "t": 0.32,
+    "label": "events-active-past",
+    "x": 1100,
+    "y": 707
+   },
+   {
+    "t": 3.61,
+    "label": "end-date-shown",
+    "x": 466,
+    "y": 253
+   },
+   {
+    "t": 5.61,
+    "label": "new-event",
+    "x": 140,
+    "y": 316
+   },
+   {
+    "t": 7.36,
+    "label": "event-name",
+    "x": 751,
+    "y": 427
+   },
+   {
+    "t": 10.28,
+    "label": "end-date-field",
+    "x": 472,
+    "y": 520
+   },
+   {
+    "t": 11.51,
+    "label": "end-date-help",
+    "x": 1238,
+    "y": 505
+   },
+   {
+    "t": 13.72,
+    "label": "create",
+    "x": 434,
+    "y": 969
+   },
+   {
+    "t": 15.09,
+    "label": "deletes-on",
+    "x": 932,
+    "y": 49
+   }
+  ]
+ },
+ {
+  "file": "footage/still-create.png",
+  "scene": "S3",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "end-date",
+    "x": 472,
+    "y": 697
+   }
+  ]
+ },
+ {
+  "file": "footage/s4-hall.mp4",
+  "scene": "S4",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 17.97,
+  "moments": [
+   {
+    "t": 0.21,
+    "label": "hall-total",
+    "x": 1100,
+    "y": 210
+   },
+   {
+    "t": 2.53,
+    "label": "warm-T5",
+    "x": 1409,
+    "y": 368
+   },
+   {
+    "t": 4.23,
+    "label": "draughty-T10",
+    "x": 1290,
+    "y": 581
+   },
+   {
+    "t": 5.84,
+    "label": "accessible-T6",
+    "x": 1642,
+    "y": 408
+   },
+   {
+    "t": 7.5,
+    "label": "seats-plus",
+    "x": 449,
+    "y": 321
+   },
+   {
+    "t": 9.24,
+    "label": "seats-minus",
+    "x": 374,
+    "y": 321
+   },
+   {
+    "t": 10.86,
+    "label": "accessible-T6-off",
+    "x": 1642,
+    "y": 408
+   },
+   {
+    "t": 11.7,
+    "label": "hall-total-final",
+    "x": 1100,
+    "y": 210
+   },
+   {
+    "t": 14.18,
+    "label": "save-hall",
+    "x": 416,
+    "y": 907
+   }
+  ]
+ },
+ {
+  "file": "footage/still-hall.png",
+  "scene": "S4",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "total",
+    "x": 1100,
+    "y": 210
+   },
+   {
+    "t": 0,
+    "label": "T5-warm",
+    "x": 1409,
+    "y": 368
+   },
+   {
+    "t": 0,
+    "label": "T10-draughty",
+    "x": 1290,
+    "y": 581
+   },
+   {
+    "t": 0,
+    "label": "T3-accessible",
+    "x": 878,
+    "y": 408
+   }
+  ]
+ },
+ {
+  "file": "footage/s5-guests.mp4",
+  "scene": "S5",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 20.6,
+  "moments": [
+   {
+    "t": 0.18,
+    "label": "upload",
+    "x": 496,
+    "y": 224
+   },
+   {
+    "t": 2.52,
+    "label": "upload-click",
+    "x": 496,
+    "y": 224
+   },
+   {
+    "t": 5.36,
+    "label": "chips-appear",
+    "x": 1100,
+    "y": 256
+   },
+   {
+    "t": 7.58,
+    "label": "summary-tabs",
+    "x": 560,
+    "y": 256
+   },
+   {
+    "t": 8.48,
+    "label": "households-tab",
+    "x": 560,
+    "y": 256
+   },
+   {
+    "t": 11.17,
+    "label": "elders-tab",
+    "x": 827,
+    "y": 256
+   },
+   {
+    "t": 14.81,
+    "label": "all-tab",
+    "x": 406,
+    "y": 256
+   },
+   {
+    "t": 16.65,
+    "label": "search-kapoor",
+    "x": 1013,
+    "y": 345
+   }
+  ]
+ },
+ {
+  "file": "footage/still-guests-elders.png",
+  "scene": "S5",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "elders-tab",
+    "x": 827,
+    "y": 256
+   }
+  ]
+ },
+ {
+  "file": "footage/still-guests-search.png",
+  "scene": "S5",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "search",
+    "x": 1013,
+    "y": 345
+   }
+  ]
+ },
+ {
+  "file": "footage/still-guests.png",
+  "scene": "S5",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "tabs",
+    "x": 1100,
+    "y": 256
+   }
+  ]
+ },
+ {
+  "file": "footage/s6-rules.mp4",
+  "scene": "S6",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 30.83,
+  "moments": [
+   {
+    "t": 1.69,
+    "label": "rules-panel",
+    "x": 1100,
+    "y": 270
+   },
+   {
+    "t": 2.48,
+    "label": "kind-apart",
+    "x": 1569,
+    "y": 198
+   },
+   {
+    "t": 4.18,
+    "label": "picker-A",
+    "x": 685,
+    "y": 322
+   },
+   {
+    "t": 6.21,
+    "label": "pick-Ramesh Mama",
+    "x": 685,
+    "y": 508
+   },
+   {
+    "t": 7.93,
+    "label": "picker-B",
+    "x": 1334,
+    "y": 322
+   },
+   {
+    "t": 9.98,
+    "label": "pick-Suresh Mama",
+    "x": 1334,
+    "y": 508
+   },
+   {
+    "t": 11.8,
+    "label": "add-apart",
+    "x": 1748,
+    "y": 320
+   },
+   {
+    "t": 14.95,
+    "label": "kind-together",
+    "x": 1735,
+    "y": 198
+   },
+   {
+    "t": 16.64,
+    "label": "picker-A",
+    "x": 685,
+    "y": 322
+   },
+   {
+    "t": 18.6,
+    "label": "pick-Pinky Sharma",
+    "x": 685,
+    "y": 385
+   },
+   {
+    "t": 20.27,
+    "label": "picker-B",
+    "x": 1334,
+    "y": 322
+   },
+   {
+    "t": 22.16,
+    "label": "pick-Riya Verma",
+    "x": 1334,
+    "y": 447
+   },
+   {
+    "t": 24.02,
+    "label": "add-together",
+    "x": 1748,
+    "y": 320
+   },
+   {
+    "t": 26.37,
+    "label": "rules-list",
+    "x": 1100,
+    "y": 488
+   }
+  ]
+ },
+ {
+  "file": "footage/still-rules.png",
+  "scene": "S6",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "rules-list",
+    "x": 1100,
+    "y": 488
+   }
+  ]
+ },
+ {
+  "file": "footage/s7-solve.mp4",
+  "scene": "S7",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 11.73,
+  "moments": [
+   {
+    "t": 2.78,
+    "label": "solve",
+    "x": 454,
+    "y": 178
+   },
+   {
+    "t": 4.42,
+    "label": "plan-done",
+    "x": 1100,
+    "y": 231
+   },
+   {
+    "t": 7.01,
+    "label": "score",
+    "x": 1100,
+    "y": 1125
+   }
+  ]
+ },
+ {
+  "file": "footage/still-plan-top.png",
+  "scene": "S7,S13",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "scoreboard",
+    "x": 445,
+    "y": 434
+   },
+   {
+    "t": 0,
+    "label": "solve-done",
+    "x": 1100,
+    "y": 231
+   }
+  ]
+ },
+ {
+  "file": "footage/s8-pin.mp4",
+  "scene": "S8",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 13.8,
+  "moments": [
+   {
+    "t": 2.56,
+    "label": "chip",
+    "x": 463,
+    "y": 1004
+   },
+   {
+    "t": 5.36,
+    "label": "pin-click",
+    "x": 529,
+    "y": 1004
+   },
+   {
+    "t": 6.22,
+    "label": "pinned",
+    "x": 463,
+    "y": 1004
+   },
+   {
+    "t": 8.91,
+    "label": "pinned-score",
+    "x": 1318,
+    "y": 434
+   }
+  ]
+ },
+ {
+  "file": "footage/still-pin-hover.png",
+  "scene": "S8",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "chip",
+    "x": 973,
+    "y": 990
+   }
+  ]
+ },
+ {
+  "file": "footage/still-pinned.png",
+  "scene": "S8",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "chip",
+    "x": 973,
+    "y": 990
+   }
+  ]
+ },
+ {
+  "file": "footage/s9-late-rsvp.mp4",
+  "scene": "S9",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 42.47,
+  "moments": [
+   {
+    "t": 2.57,
+    "label": "add-guests",
+    "x": 421,
+    "y": 175
+   },
+   {
+    "t": 4.28,
+    "label": "name-Aarav Mehta",
+    "x": 546,
+    "y": 348
+   },
+   {
+    "t": 6.64,
+    "label": "household",
+    "x": 945,
+    "y": 348
+   },
+   {
+    "t": 9.53,
+    "label": "group",
+    "x": 1361,
+    "y": 348
+   },
+   {
+    "t": 12.43,
+    "label": "add-another",
+    "x": 453,
+    "y": 418
+   },
+   {
+    "t": 14.21,
+    "label": "name-Isha Mehta",
+    "x": 521,
+    "y": 484
+   },
+   {
+    "t": 17.07,
+    "label": "add-another",
+    "x": 453,
+    "y": 553
+   },
+   {
+    "t": 18.86,
+    "label": "name-Dev Mehta",
+    "x": 521,
+    "y": 620
+   },
+   {
+    "t": 21.76,
+    "label": "add-another",
+    "x": 453,
+    "y": 689
+   },
+   {
+    "t": 23.57,
+    "label": "name-Naina Mehta",
+    "x": 521,
+    "y": 756
+   },
+   {
+    "t": 26.79,
+    "label": "add-to-list",
+    "x": 453,
+    "y": 884
+   },
+   {
+    "t": 30.95,
+    "label": "recalculate-keep",
+    "x": 844,
+    "y": 103
+   },
+   {
+    "t": 34.74,
+    "label": "go-plan",
+    "x": 140,
+    "y": 559
+   },
+   {
+    "t": 37.15,
+    "label": "moved-added",
+    "x": 1100,
+    "y": 119
+   }
+  ]
+ },
+ {
+  "file": "footage/still-late-banner.png",
+  "scene": "S9",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "keep",
+    "x": 845,
+    "y": 104
+   }
+  ]
+ },
+ {
+  "file": "footage/still-late-form.png",
+  "scene": "S9",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "form",
+    "x": 1100,
+    "y": 532
+   }
+  ]
+ },
+ {
+  "file": "footage/still-reseat-chips.png",
+  "scene": "S9",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "new-chip",
+    "x": 140,
+    "y": 413
+   }
+  ]
+ },
+ {
+  "file": "footage/still-reseat-result.png",
+  "scene": "S9",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "result",
+    "x": 1100,
+    "y": 119
+   }
+  ]
+ },
+ {
+  "file": "footage/s10-edit.mp4",
+  "scene": "S10",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 19.43,
+  "moments": [
+   {
+    "t": 2.66,
+    "label": "edit-seating",
+    "x": 440,
+    "y": 720
+   },
+   {
+    "t": 5.81,
+    "label": "scoreboard-before",
+    "x": 1703,
+    "y": 340
+   },
+   {
+    "t": 7.22,
+    "label": "drag-start",
+    "x": 1703,
+    "y": 340
+   },
+   {
+    "t": 8.15,
+    "label": "drop",
+    "x": 1482,
+    "y": 300
+   },
+   {
+    "t": 13.78,
+    "label": "live-score",
+    "x": 445,
+    "y": 65
+   }
+  ]
+ },
+ {
+  "file": "footage/still-edit-chart.png",
+  "scene": "S10",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "pinky",
+    "x": 1448,
+    "y": 375
+   }
+  ]
+ },
+ {
+  "file": "footage/still-edit-score.png",
+  "scene": "S10",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "rules-broken",
+    "x": 445,
+    "y": 530
+   }
+  ]
+ },
+ {
+  "file": "footage/s11-export-share.mp4",
+  "scene": "S11",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 19,
+  "moments": [
+   {
+    "t": 4.35,
+    "label": "export-bar",
+    "x": 1100,
+    "y": 958
+   },
+   {
+    "t": 6.85,
+    "label": "download-csv",
+    "x": 437,
+    "y": 958
+   },
+   {
+    "t": 8.41,
+    "label": "print-btn",
+    "x": 654,
+    "y": 958
+   },
+   {
+    "t": 11.16,
+    "label": "share-open",
+    "x": 855,
+    "y": 958
+   },
+   {
+    "t": 12.97,
+    "label": "share-create",
+    "x": 487,
+    "y": 895
+   },
+   {
+    "t": 15.23,
+    "label": "share-url",
+    "x": 1025,
+    "y": 888
+   },
+   {
+    "t": 16.22,
+    "label": "copy-link",
+    "x": 1769,
+    "y": 888
+   }
+  ]
+ },
+ {
+  "file": "footage/s11-view.mp4",
+  "scene": "S11",
+  "kind": "video",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 9.1,
+  "moments": [
+   {
+    "t": 0.22,
+    "label": "read-only-tag",
+    "x": 797,
+    "y": 32
+   }
+  ]
+ },
+ {
+  "file": "footage/still-export-bar.png",
+  "scene": "S11",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "export",
+    "x": 1100,
+    "y": 958
+   }
+  ]
+ },
+ {
+  "file": "footage/still-print.png",
+  "scene": "S11",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": []
+ },
+ {
+  "file": "footage/still-share.png",
+  "scene": "S11",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "share-url",
+    "x": 1025,
+    "y": 888
+   }
+  ]
+ },
+ {
+  "file": "footage/still-activity.png",
+  "scene": "S12",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "pixelWidth": 3840,
+  "pixelHeight": 2160,
+  "durationSec": 0,
+  "moments": [
+   {
+    "t": 0,
+    "label": "activity-panel",
+    "x": 642,
+    "y": 948
+   }
+  ]
+ },
+ {
+  "file": "footage/still-plan-full.png",
+  "scene": "S13",
+  "kind": "still",
+  "width": 1920,
+  "height": 2232,
+  "pixelWidth": 3840,
+  "pixelHeight": 4464,
+  "durationSec": 0,
+  "moments": []
+ },
+ {
+  "file": "footage/still-reseat-chips-1x.png",
+  "scene": "S9",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 0,
+  "moments": []
+ },
+ {
+  "file": "footage/still-edit-red-1x.png",
+  "scene": "S10",
+  "kind": "still",
+  "width": 1920,
+  "height": 1080,
+  "durationSec": 0,
+  "moments": []
+ }
+]

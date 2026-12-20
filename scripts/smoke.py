@@ -1,4 +1,4 @@
-"""Smoke test for the deployed stack (T03). Uses urllib and boto3 only.
+"""Smoke test for the deployed stack. Uses urllib and boto3 only.
 
 Usage: python scripts/smoke.py --stack shaadi-seating-sandbox --region ap-south-1
 """

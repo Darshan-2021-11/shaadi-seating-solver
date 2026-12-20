@@ -1,4 +1,4 @@
-"""Replay demo shots S2-S6 against the live stack (T04c, AC-S5, AC-S6). urllib and boto3 only.
+"""Replay demo shots S2-S6 against the live stack. urllib and boto3 only.
 
 Usage: python scripts/demo_e2e.py --stack shaadi-seating-sandbox --region ap-south-1 \
     --csv demo/fixtures/sharma-verma-wedding.csv --hall demo/fixtures/hall-demo.json

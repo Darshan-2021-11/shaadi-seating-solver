@@ -1,4 +1,4 @@
-"""Solver Lambda memory bench (T25). Runs N solves with demo_e2e's solve path against the
+"""Solver Lambda memory bench. Runs N solves with demo_e2e's solve path against the
 deployed stack, then reads each solve-worker REPORT line (billed ms, max memory).
 
 Deploy first: make deploy SOLVER_MEMORY=<n>. Then:

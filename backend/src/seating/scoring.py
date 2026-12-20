@@ -1,4 +1,4 @@
-"""Units, hard rules, soft score and metrics (ARCHITECTURE.md §4.2-§4.5)."""
+"""Units, hard rules, soft score and metrics."""
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
@@ -11,7 +11,7 @@ W_GROUP_PAIR = 1
 W_ELDER_WARM = 6
 W_GUEST_WARM = 1
 W_DRAUGHT = 1
-# Late-RSVP re-solve (R2 F3): per guest seated at a different table than in the keepSeatsFrom
+# Late-RSVP re-solve: per guest seated at a different table than in the keepSeatsFrom
 # run. Only active when a previous plan is given; every other weight above is unchanged.
 MOVE_PENALTY = 6
 

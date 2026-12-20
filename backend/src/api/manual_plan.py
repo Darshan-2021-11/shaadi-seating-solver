@@ -1,4 +1,4 @@
-"""Manual plans (R2 F6): assignment validation and the synchronous DONE SOLVE# write."""
+"""Manual plans: assignment validation and the synchronous DONE SOLVE# Write."""
 
 import secrets
 from datetime import UTC, datetime

@@ -55,7 +55,7 @@ describe("hall tiles keep readable text on hover and focus", () => {
       "table-tile warmth-draughty",
       "table-tile warmth-neutral tile-accessible",
     ]);
-    // F8: heater buttons exist on every tile, including draughty (back to normal).
+    // Heater buttons exist on every tile, including draughty (back to normal).
     expect(screen.getAllByRole("button")).toHaveLength(4);
     expect(screen.getAllByRole("button")[0]).toHaveClass("table-tile-btn");
   });

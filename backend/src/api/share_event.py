@@ -1,4 +1,4 @@
-"""POST /events/{eventId}/share (R2 F4): mint a read-only view token, replacing any old one."""
+"""POST /events/{eventId}/share: mint a read-only view token, replacing any old one."""
 
 import secrets
 

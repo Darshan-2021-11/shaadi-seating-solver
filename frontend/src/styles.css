@@ -816,7 +816,7 @@ button:disabled {
   }
 }
 
-/* T09: heater toggle tile button. The global `button:hover` turns text yellow, which made the table number
+/* Heater toggle tile button. The global `button:hover` turns text yellow, which made the table number
    vanish on warm (yellow) tiles; the tile owns its colours in every state, so text always contrasts >= 4.5:1. */
 .table-tile-btn {
   all: unset;
@@ -895,7 +895,7 @@ button:disabled {
   color: var(--text);
 }
 
-/* F7 end date */
+/* End date */
 input[type="date"] {
   color-scheme: dark;
   accent-color: var(--yellow);

@@ -1,4 +1,4 @@
-"""workflow.prepare (ARCHITECTURE.md §7.3): checks the problem before the Map state."""
+"""workflow.prepare: checks the problem before the Map state."""
 
 from api.deps import get_repo
 from api.log import log_event

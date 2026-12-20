@@ -80,7 +80,7 @@ beforeEach(() => {
 });
 afterEach(() => cleanup());
 
-describe("F6 edit seating", () => {
+describe("edit seating", () => {
   it("moves a whole household on drop and calls evaluate once after the debounce", async () => {
     await openEdit();
     expect(screen.getByText(/whole household/)).toBeInTheDocument();
@@ -169,7 +169,7 @@ describe("F6 edit seating", () => {
   });
 });
 
-describe("F4 share", () => {
+describe("share", () => {
   const writeText = vi.fn();
   beforeEach(() => {
     writeText.mockReset().mockResolvedValue(undefined);
@@ -194,7 +194,7 @@ describe("F4 share", () => {
   });
 });
 
-describe("F4 view page", () => {
+describe("view page", () => {
   it("is read-only: hall, scoreboard, plan and export, with no edit controls, sidebar list or stored token", async () => {
     window.localStorage.clear();
     m.getEvent.mockResolvedValue(planned);

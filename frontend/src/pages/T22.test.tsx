@@ -97,7 +97,7 @@ describe("re-seat needed banner", () => {
   });
 });
 
-describe("F7 end date on the Create page", () => {
+describe("end date on the Create page", () => {
   it("shows the themed optional date with helper text and bounds, and sends endDate", async () => {
     m.createEvent.mockResolvedValue({
       eventId: "evNew",
@@ -133,7 +133,7 @@ describe("F7 end date on the Create page", () => {
   });
 });
 
-describe("F7 end date on the Events page", () => {
+describe("end date on the Events page", () => {
   const future = new Date(Date.now() + 10 * 86_400_000).toISOString().slice(0, 10);
   const later = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
   let ends: Record<string, string> = {};
@@ -183,7 +183,7 @@ describe("F7 end date on the Events page", () => {
   });
 });
 
-describe("F7 fake API", () => {
+describe("fake API", () => {
   it("computes expiresAt per contract and validates endDate", async () => {
     const fake = createFakeClient(() => {});
     const tables = [{ label: "T1", capacity: 4, warmth: "neutral" as const, accessible: false }];

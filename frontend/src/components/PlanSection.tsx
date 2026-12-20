@@ -24,7 +24,7 @@ import "./PlanEdit.css";
 
 export const EVALUATE_DEBOUNCE_MS = 300;
 
-/** Plan section: solver panel, scoreboard, seating chart, and F6 "Edit seating" with a live score. */
+/** Plan section: solver panel, scoreboard, seating chart, and "Edit seating" with a live score. */
 export default function PlanSection({
   event,
   solve,
@@ -196,7 +196,7 @@ export default function PlanSection({
     }
   }
 
-  // ASSUMPTION (T31): "Pin here" after a drop saves the edited plan first, then pins at that table.
+  // ASSUMPTION: "Pin here" after a drop saves the edited plan first, then pins at that table.
   // Pins from a chip button while moves are unsaved are disabled until the plan is saved.
   async function pinHere(guestId: string, tableId: string) {
     if (dirty && !(await save())) return;

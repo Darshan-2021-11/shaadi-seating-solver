@@ -1,4 +1,4 @@
-"""POST /events/{eventId}/guests (ARCHITECTURE.md §6, AP3). Imports the guest CSV once."""
+"""POST /events/{eventId}/guests. Imports the guest CSV once."""
 
 from api.deps import get_repo
 from api.http import (

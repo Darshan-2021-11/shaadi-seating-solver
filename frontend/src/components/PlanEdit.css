@@ -1,4 +1,4 @@
-/* F6: drag editing in the Plan section. */
+/* Drag editing in the Plan section. */
 .pe-bar {
   display: flex;
   flex-direction: column;
@@ -72,7 +72,7 @@
   color: var(--muted);
 }
 
-/* F4: share section and read-only page. */
+/* Share section and read-only page. */
 .share-link {
   display: flex;
   flex-wrap: wrap;
@@ -120,7 +120,7 @@
   margin-top: 0;
 }
 
-/* T31: toolbar above the grid, sticky while the plan scrolls; pin buttons on chips. */
+/* Toolbar above the grid, sticky while the plan scrolls; pin buttons on chips. */
 .sc-plan {
   display: flex;
   flex-direction: column;

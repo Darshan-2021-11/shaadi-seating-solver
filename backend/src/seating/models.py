@@ -1,4 +1,4 @@
-"""Domain types and JSON dict converters (ARCHITECTURE.md §4.1). Converters do not validate."""
+"""Domain types and JSON dict converters. Converters do not validate."""
 
 from dataclasses import dataclass
 

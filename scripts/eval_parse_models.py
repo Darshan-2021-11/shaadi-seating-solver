@@ -1,4 +1,4 @@
-"""Evaluate candidate Bedrock models for POST .../constraints/parse (task T17a).
+"""Evaluate candidate Bedrock models for POST .../constraints/parse.
 
 Usage (from the repo root; real Bedrock calls, one pass, 10 sentences per model):
     AWS_PROFILE=shaadi AWS_REGION=ap-south-1 uv run --project backend --python 3.12 \

@@ -1,4 +1,4 @@
-"""GET /events/{eventId}/solves/latest (R2 F4): newest DONE or RUNNING run."""
+"""GET /events/{eventId}/solves/latest: newest DONE or RUNNING run."""
 
 from api.deps import get_repo
 from api.http import ApiError, handle_errors, json_response, path_param, require_read_access

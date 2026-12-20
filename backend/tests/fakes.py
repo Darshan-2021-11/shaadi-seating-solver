@@ -1,4 +1,4 @@
-"""In-memory fakes for handler tests (ARCHITECTURE.md §13)."""
+"""In-memory fakes for handler tests."""
 
 import copy
 import json

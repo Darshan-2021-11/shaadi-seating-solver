@@ -1,4 +1,4 @@
-"""T29: CORS covers every route method; manual plans use the solver's assignment shape."""
+"""CORS covers every route method; manual plans use the solver's assignment shape."""
 
 import json
 import re

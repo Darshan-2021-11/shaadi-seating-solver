@@ -1,4 +1,4 @@
-"""POST /events (ARCHITECTURE.md §6)."""
+"""POST /events."""
 
 import secrets
 

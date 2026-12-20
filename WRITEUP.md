@@ -27,7 +27,7 @@ flowchart LR
   user --> api["API Gateway HTTP API"]
   api --> lapi["Lambda API handlers"]
   lapi --> ddb[("DynamoDB")]
-  lapi --> sfn["Step Functions Standard"]
+  lapi --> sfn["Step Functions EXPRESS"]
   sfn --> map["Map: 4 solver Lambdas"]
   map --> pick["PickBest Lambda"]
   map --> ddb
@@ -52,8 +52,8 @@ All resources are in ap-south-1 (Mumbai).
 | Amplify Hosting | Serves the React app at a public HTTPS URL | Simple public link without a build pipeline |
 | API Gateway HTTP API | Routes JSON requests, CORS, throttling | Cheapest API Gateway type, native Lambda proxy |
 | AWS Lambda (Python 3.12, arm64) | API handlers and the workflow steps, including the solver | No servers to run; arm64 is cheaper |
-| AWS Step Functions (Standard, Map) | Fans out four seeded solvers, picks the best, catches failures | Shows parallel work and keeps a visual execution history |
-| Amazon DynamoDB (on-demand, TTL) | Stores events, guests, rules and solve results; expires data after 30 days | No capacity planning and no idle cost. We kept it on purpose: a relational database would add idle cost and VPC overhead for one-event-at-a-time access |
+| AWS Step Functions (Express, Map) | Fans out four seeded solvers, picks the best, catches failures | Shows parallel work and runs the parallel workflow cheaply |
+| Amazon DynamoDB (on-demand, TTL) | Stores events, guests, rules and solve results; deletes an event 7 days after its end date | No capacity planning and no idle cost. We kept it on purpose: a relational database would add idle cost and VPC overhead for one-event-at-a-time access |
 | Amazon CloudWatch Logs | Structured JSON logs, 7-day retention | Debugging and showing activity |
 | AWS SAM / CloudFormation | Defines the whole stack as code | One command to deploy or delete everything |
 | AWS Budgets | Monthly cost alert | Guardrail against surprise spend |
@@ -65,20 +65,16 @@ Built with Claude Code (Anthropic), using Claude Opus, Sonnet and Haiku agents t
 ## Limitations
 
 - No user accounts. An edit key lives in the creator's browser.
-- The guest list cannot be edited after import. Create a new event instead.
-- Rules can be added and deleted, but a rule cannot be edited in place (delete it, then add a new one).
+- A rule cannot be edited in place (delete it, then add a new one).
+- Plain-English rules via Amazon Bedrock are built but switched off (`AiRulesEnabled`) pending AWS account verification.
 - The solver is a heuristic. It does not prove its plan is the best possible.
 - At most 400 guests, 400 total seats and 100 rules per event. Each table has 2 to 20 seats.
 - The solver does not penalise empty tables. The app shows tables used as "X of Y".
 - English only.
-- Data is deleted after 30 days.
-
-## MOCK disclosures
-
-None. Every step shown in the video runs on AWS. The MOCK register in PLAN.md is empty, and no degraded mode is recorded in decisions.md.
+- An event is deleted 7 days after its end date.
 
 ## Links
 
 - Repository: https://github.com/Darshan-2021-11/shaadi-seating-solver
-- Demo video: TODO(H07)
+- Demo video: TODO (YouTube link coming)
 - Live app: https://main.d173emqz87pvbh.amplifyapp.com

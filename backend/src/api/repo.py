@@ -1,4 +1,4 @@
-"""DynamoDB access (ARCHITECTURE.md §5). The only module that touches boto3 for DynamoDB."""
+"""DynamoDB access. The only module that touches boto3 for DynamoDB."""
 
 import os
 import time
@@ -48,7 +48,6 @@ class Repo:
     def from_env(cls) -> "Repo":
         return cls(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))
 
-    # AP1
     def put_event(self, item: dict) -> None:
         _conditional(
             self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
@@ -58,7 +57,6 @@ class Repo:
         resp = self.table.get_item(Key={"PK": event_pk(event_id), "SK": "META"})
         return resp.get("Item")
 
-    # AP2
     def get_event_items(self, event_id: str) -> tuple[dict | None, dict | None, list[dict]]:
         kwargs = {
             "KeyConditionExpression": Key("PK").eq(event_pk(event_id)) & Key("SK").lt("SOLVE#"),
@@ -84,7 +82,6 @@ class Repo:
         constraints.sort(key=lambda c: (c.get("createdAt", ""), c.get("constraintId", "")))
         return meta, guests, constraints
 
-    # AP3
     def put_guests(self, event_id: str, item: dict, guest_count: int) -> None:
         _conditional(
             self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
@@ -95,7 +92,7 @@ class Repo:
             ExpressionAttributeValues={":n": guest_count},
         )
 
-    # AP11 (R2 F3): rewrite the guest list under an optimistic version
+    # Rewrite the guest list under an optimistic version
     def update_guests(
         self, event_id: str, fields: dict, expected_version: int, guest_count: int
     ) -> None:
@@ -126,7 +123,7 @@ class Repo:
             ExpressionAttributeValues={":n": guest_count},
         )
 
-    # AP15 (R2 F8): replace the hall under a conditional write on META
+    # Replace the hall under a conditional write on META
     def update_tables(
         self,
         event_id: str,
@@ -155,7 +152,6 @@ class Repo:
             },
         )
 
-    # AP4
     def put_constraint(self, event_id: str, item: dict) -> None:
         _conditional(
             self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
@@ -166,7 +162,6 @@ class Repo:
             ExpressionAttributeValues={":one": 1},
         )
 
-    # AP9
     def delete_constraint(self, event_id: str, constraint_id: str) -> bool:
         """Deletes one CON# item. Returns False when it does not exist."""
         try:
@@ -184,11 +179,10 @@ class Repo:
         )
         return True
 
-    # AP9 for many rules (R2 F3 late RSVP). Returns the ids that existed and were deleted.
     def delete_constraints(self, event_id: str, constraint_ids: list[str]) -> list[str]:
         return [c for c in constraint_ids if self.delete_constraint(event_id, c)]
 
-    # AP13 (R2 F7): rewrite expiresAt on every item of the event
+    # Rewrite expiresAt on every item of the event
     def set_event_expiry(self, event_id: str, end_date: str, expires: int) -> int:
         """Query every key of the event, then UpdateItem each with the new expiresAt; META also
         gets endDate. Returns the item count."""
@@ -219,7 +213,6 @@ class Repo:
                 )
         return len(keys)
 
-    # AP10
     def delete_event(self, event_id: str) -> int:
         """Deletes every item with PK = EVENT#<eventId>, META last. Returns the item count."""
         kwargs = {
@@ -254,13 +247,11 @@ class Repo:
             time.sleep(min(0.05 * (2**attempt), 1.0))
         raise RuntimeError("BatchWriteItem left unprocessed items after retries")
 
-    # AP5 first write
     def put_solve(self, event_id: str, item: dict) -> None:
         _conditional(
             self.table.put_item, Item=item, ConditionExpression="attribute_not_exists(PK)"
         )
 
-    # AP5 second write / AP8
     def update_solve(self, event_id: str, run_id: str, fields: dict) -> None:
         names: dict[str, str] = {}
         values: dict[str, object] = {}
@@ -278,12 +269,10 @@ class Repo:
             ConditionExpression="attribute_exists(PK)",
         )
 
-    # AP6
     def get_solve(self, event_id: str, run_id: str) -> dict | None:
         resp = self.table.get_item(Key={"PK": event_pk(event_id), "SK": "SOLVE#" + run_id})
         return resp.get("Item")
 
-    # AP7
     def get_latest_solve(self, event_id: str) -> dict | None:
         resp = self.table.query(
             KeyConditionExpression=Key("PK").eq(event_pk(event_id))
@@ -294,7 +283,7 @@ class Repo:
         items = resp.get("Items", [])
         return items[0] if items else None
 
-    # AP7 variant (R2 F3): newest RUNNING solve, small projection
+    # Newest RUNNING solve, small projection
     def get_running_solve(self, event_id: str) -> dict | None:
         kwargs = {
             "KeyConditionExpression": Key("PK").eq(event_pk(event_id))
@@ -313,7 +302,7 @@ class Repo:
                 return None
             kwargs["ExclusiveStartKey"] = lek
 
-    # AP7 variant (R2 F4): newest DONE or RUNNING solve
+    # Newest DONE or RUNNING solve
     def get_latest_live_solve(self, event_id: str) -> dict | None:
         kwargs = {
             "KeyConditionExpression": Key("PK").eq(event_pk(event_id))
@@ -330,7 +319,7 @@ class Repo:
                 return None
             kwargs["ExclusiveStartKey"] = lek
 
-    # AP14 (R2 F4): replace the read-only token hash on META
+    # Replace the read-only token hash on META
     def set_view_token_hash(self, event_id: str, token_hash: str) -> None:
         _conditional(
             self.table.update_item,

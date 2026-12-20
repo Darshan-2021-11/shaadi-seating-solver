@@ -1,4 +1,4 @@
-"""PUT /events/{eventId}/tables (R2 F8, AP15). Replace the hall after creation.
+"""PUT /events/{eventId}/tables. Replace the hall after creation.
 
 Rows with an existing `id` keep it; rows without one get the next free id (`lastTableNum` on META
 keeps removed ids from being reused); existing ids missing from the list are removed. The write is

@@ -1,4 +1,4 @@
-"""workflow.solve_worker (ARCHITECTURE.md §7.3): one seeded solver run inside the Map state."""
+"""workflow.solve_worker: one seeded solver run inside the Map state."""
 
 from api.deps import get_repo
 from api.log import log_event

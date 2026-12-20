@@ -18,7 +18,7 @@ function message(err: unknown): string {
   return err instanceof Error ? err.message : "Could not load the plan.";
 }
 
-/** F4: read-only page for a share link. No edit token is read or stored; only the view token from the URL is sent. */
+/** Read-only page for a share link. No edit token is read or stored; only the view token from the URL is sent. */
 export default function ViewPage({ eventId, token }: { eventId: string; token: string }) {
   const [state, setState] = useState<State>({ kind: "loading" });
 

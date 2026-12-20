@@ -11,7 +11,7 @@ Parameters:
   ParseModelId:
     Type: String
     Default: apac.amazon.nova-lite-v1:0
-    Description: Bedrock inference profile id used by POST /events/{eventId}/constraints/parse (T17a; IAM below is scoped to this nova-lite profile and its APAC models)
+    Description: Bedrock inference profile id used by POST /events/{eventId}/constraints/parse (IAM below is scoped to this nova-lite profile and its APAC models)
   AiRulesEnabled:
     Type: String
     Default: "false"

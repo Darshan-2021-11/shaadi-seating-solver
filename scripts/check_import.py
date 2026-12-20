@@ -1,4 +1,4 @@
-"""Live check for guest CSV import (T04a, AC-S3). Uses urllib and boto3 only.
+"""Live check for guest CSV import. Uses urllib and boto3 only.
 
 Usage: python scripts/check_import.py --stack shaadi-seating-sandbox --region ap-south-1
 """

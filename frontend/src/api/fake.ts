@@ -48,7 +48,7 @@ interface FakeEvent {
   event: EventView;
   runs: Map<string, FakeRun>;
   viewToken?: string;
-  /** Highest table number ever issued, so ids are never reused (F8). */
+  /** Highest table number ever issued, so ids are never reused. */
   maxTableNo?: number;
 }
 
@@ -82,7 +82,7 @@ function todayUtc(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-/** F7: today or later (UTC) and at most 365 days ahead; otherwise 422 INVALID_EVENT. */
+/** Today or later (UTC) and at most 365 days ahead; otherwise 422 INVALID_EVENT. */
 function checkEndDate(endDate: unknown): string {
   const ok = typeof endDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(endDate) && !Number.isNaN(Date.parse(endDate));
   if (!ok) throw new ApiError("INVALID_EVENT", "endDate must be YYYY-MM-DD", 422);
@@ -93,7 +93,7 @@ function checkEndDate(endDate: unknown): string {
   return d;
 }
 
-/** F7: end of endDate (23:59:59 IST) + 7 days; without endDate, 30 days after creation. Epoch seconds. */
+/** End of endDate (23:59:59 IST) + 7 days; without endDate, 30 days after creation. Epoch seconds. */
 function expiryFor(createdAt: string, endDate: string | null): number {
   if (endDate === null) return Math.floor((Date.parse(createdAt) + 30 * DAY_MS) / 1000);
   const endOfDayIst = Date.parse(`${endDate}T23:59:59Z`) - IST_OFFSET_MS;
@@ -263,7 +263,7 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
   if (keep) {
     for (const [tid, ids] of Object.entries(keep)) {
       for (const id of ids) {
-        // F8: guests from a table that no longer exists are placed again like new guests, and count as moved.
+        // Guests from a table that no longer exists are placed again like new guests, and count as moved.
         if (capOf.has(tid)) previous.set(id, tid);
         else fromRemoved.add(id);
       }
@@ -339,7 +339,7 @@ function solveSimply(event: EventView, keep?: Record<string, string[]>): SolveRe
   };
 }
 
-/** F6: 422 INVALID_ASSIGNMENT unless every guest maps to a known table; then the minimal score. */
+/** 422 INVALID_ASSIGNMENT unless every guest maps to a known table; then the minimal score. */
 function evaluateGuestMap(event: EventView, a: Record<string, string>): EvaluateResponse {
   const tableIds = new Set(event.tables.map((t) => t.id));
   const ids = Object.keys(a ?? {});
@@ -354,7 +354,7 @@ function evaluateGuestMap(event: EventView, a: Record<string, string>): Evaluate
   return { metrics: r.metrics, score: r.score, violations: r.violations };
 }
 
-/** Small deterministic stand-in for the Bedrock parser (demo only; the real one is the T17a Lambda). */
+/** Small deterministic stand-in for the Bedrock parser (demo only; the real one is a Lambda). */
 function parseRulesLocally(event: EventView, text: string): ParseRulesResponse {
   const proposals: RuleProposal[] = [];
   const unmatched: string[] = [];

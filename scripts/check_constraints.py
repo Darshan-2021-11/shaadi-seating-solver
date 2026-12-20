@@ -1,4 +1,4 @@
-"""Live check for keep-apart / keep-together rules (T04b, AC-S4). Uses urllib and boto3 only.
+"""Live check for keep-apart / keep-together rules. Uses urllib and boto3 only.
 
 Usage: python scripts/check_constraints.py --stack shaadi-seating-sandbox --region ap-south-1
 """

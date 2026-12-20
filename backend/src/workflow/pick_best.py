@@ -1,4 +1,4 @@
-"""workflow.pick_best (ARCHITECTURE.md §7.3, AP8): keeps the best candidate, writes DONE."""
+"""workflow.pick_best: keeps the best candidate, writes DONE."""
 
 from api.deps import get_repo
 from api.log import log_event, now_iso
