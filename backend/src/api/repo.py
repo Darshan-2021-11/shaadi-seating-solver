@@ -18,6 +18,9 @@ class ConditionalCheckFailed(Exception):
     pass
 
 
+PREVIEW_STATUSES = ("PREVIEW", "ACCEPTED")
+
+
 def event_pk(event_id: str) -> str:
     return "EVENT#" + event_id
 
@@ -273,15 +276,22 @@ class Repo:
         resp = self.table.get_item(Key={"PK": event_pk(event_id), "SK": "SOLVE#" + run_id})
         return resp.get("Item")
 
+    # Newest solve that is a real plan or run. Re-seat previews (PREVIEW, ACCEPTED) are skipped.
     def get_latest_solve(self, event_id: str) -> dict | None:
-        resp = self.table.query(
-            KeyConditionExpression=Key("PK").eq(event_pk(event_id))
+        kwargs = {
+            "KeyConditionExpression": Key("PK").eq(event_pk(event_id))
             & Key("SK").begins_with("SOLVE#"),
-            ScanIndexForward=False,
-            Limit=1,
-        )
-        items = resp.get("Items", [])
-        return items[0] if items else None
+            "ScanIndexForward": False,
+        }
+        while True:
+            resp = self.table.query(**kwargs)
+            for item in resp.get("Items", []):
+                if item.get("status") not in PREVIEW_STATUSES:
+                    return item
+            lek = resp.get("LastEvaluatedKey")
+            if not lek:
+                return None
+            kwargs["ExclusiveStartKey"] = lek
 
     # Newest RUNNING solve, small projection
     def get_running_solve(self, event_id: str) -> dict | None:

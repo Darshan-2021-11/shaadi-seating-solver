@@ -4,7 +4,7 @@ import copy
 import json
 import uuid
 
-from api.repo import ConditionalCheckFailed, event_pk, problem_from_items
+from api.repo import PREVIEW_STATUSES, ConditionalCheckFailed, event_pk, problem_from_items
 
 
 class FakeRepo:
@@ -124,6 +124,7 @@ class FakeRepo:
     def get_latest_solve(self, event_id: str) -> dict | None:
         pk = event_pk(event_id)
         sks = sorted(sk for (p, sk) in self.items if p == pk and sk.startswith("SOLVE#"))
+        sks = [sk for sk in sks if self.items[(pk, sk)].get("status") not in PREVIEW_STATUSES]
         return self._get(pk, sks[-1]) if sks else None
 
     def get_running_solve(self, event_id: str) -> dict | None:

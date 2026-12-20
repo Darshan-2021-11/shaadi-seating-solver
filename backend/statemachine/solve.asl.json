@@ -41,8 +41,32 @@
       "OutputPath": "$.Payload",
       "Retry": [{ "ErrorEquals": ["Lambda.ServiceException", "Lambda.AWSLambdaException", "Lambda.SdkClientException", "Lambda.TooManyRequestsException"], "IntervalSeconds": 1, "MaxAttempts": 3, "BackoffRate": 2 }],
       "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
-      "End": true
+      "Next": "NeedsFallback"
     },
+    "NeedsFallback": {
+      "Type": "Choice",
+      "Choices": [{ "Variable": "$.hardViolations", "NumericGreaterThan": 0, "Next": "CpsatFallback" }],
+      "Default": "Done"
+    },
+    "CpsatFallback": {
+      "Type": "Task",
+      "Comment": "Best annealing plan still breaks a hard rule: try CP-SAT (8 s). Any failure keeps the annealing plan.",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${CpsatFunctionArn}", "Payload": { "mode": "fallback", "eventId.$": "$.eventId", "runId.$": "$.runId" } },
+      "OutputPath": "$.Payload",
+      "TimeoutSeconds": 40,
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "KeepAnnealing" }],
+      "Next": "Done"
+    },
+    "KeepAnnealing": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": { "FunctionName": "${PickBestFunctionArn}", "Payload": { "finalizePending": true, "eventId.$": "$.eventId", "runId.$": "$.runId" } },
+      "OutputPath": "$.Payload",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "MarkFailed" }],
+      "Next": "Done"
+    },
+    "Done": { "Type": "Succeed" },
     "MarkFailed": {
       "Type": "Task",
       "Resource": "arn:aws:states:::lambda:invoke",

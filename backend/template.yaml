@@ -32,6 +32,11 @@ Parameters:
     Default: 1769
     Description: Memory in MB of the solve worker Lambda (tuned in demo/cost-tuning.md)
 
+  CpsatMemory:
+    Type: Number
+    Default: 3008
+    Description: Memory in MB of the cpsat function (CP-SAT re-seat and full-solve fallback; more memory is more vCPUs)
+
 Conditions:
   WorkflowExpress: !Equals [!Ref WorkflowType, "EXPRESS"]
   AiRulesOn: !Equals [!Ref AiRulesEnabled, "true"]
@@ -532,10 +537,14 @@ Resources:
     Properties:
       FunctionName: !Sub "${AWS::StackName}-pick-best"
       Handler: workflow.pick_best.handler
+      Environment:
+        Variables:
+          CPSAT_FALLBACK: "1"
       Policies:
         - Statement:
             - Effect: Allow
               Action:
+                - dynamodb:GetItem
                 - dynamodb:UpdateItem
               Resource: !GetAtt DataTable.Arn
 
@@ -567,6 +576,85 @@ Resources:
       LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-mark-failed"
       RetentionInDays: 7
 
+  CpsatDepsLayer:
+    Type: AWS::Serverless::LayerVersion
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      LayerName: !Sub "${AWS::StackName}-ortools"
+      Description: OR-Tools 9.12 (aarch64 wheels) for the cpsat function only
+      ContentUri: cpsat_fn/
+      CompatibleRuntimes:
+        - python3.12
+      CompatibleArchitectures:
+        - arm64
+      RetentionPolicy: Delete
+
+  CpsatFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      Layers:
+        - !Ref CpsatDepsLayer
+      FunctionName: !Sub "${AWS::StackName}-cpsat"
+      Description: CP-SAT (OR-Tools) late-RSVP re-seat preview and full-solve fallback; the only function that ships OR-Tools
+      Handler: cpsat_entry.handler
+      MemorySize: !Ref CpsatMemory
+      Timeout: 29
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt DataTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}/reseat-preview
+            Method: POST
+
+  CpsatFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-cpsat"
+      RetentionInDays: 7
+
+  ReseatAcceptFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-reseat-accept"
+      Handler: api.reseat_accept.handler
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Query
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource: !GetAtt DataTable.Arn
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref HttpApi
+            Path: /events/{eventId}/reseat-preview/{runId}/accept
+            Method: POST
+
+  ReseatAcceptFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-reseat-accept"
+      RetentionInDays: 7
+
   SolveStateMachine:
     Type: AWS::Serverless::StateMachine
     Properties:
@@ -592,6 +680,7 @@ Resources:
         SolveWorkerFunctionArn: !GetAtt SolveWorkerFunction.Arn
         PickBestFunctionArn: !GetAtt PickBestFunction.Arn
         MarkFailedFunctionArn: !GetAtt MarkFailedFunction.Arn
+        CpsatFunctionArn: !GetAtt CpsatFunction.Arn
       Policies:
         - LambdaInvokePolicy:
             FunctionName: !Ref PrepareFunction
@@ -601,6 +690,8 @@ Resources:
             FunctionName: !Ref PickBestFunction
         - LambdaInvokePolicy:
             FunctionName: !Ref MarkFailedFunction
+        - LambdaInvokePolicy:
+            FunctionName: !Ref CpsatFunction
         # ASSUMPTION A-SFNLOGS: AWS accepts only Resource "*" for these log-delivery actions
         # (Step Functions logging docs); the exception applies to Express only.
         - !If
