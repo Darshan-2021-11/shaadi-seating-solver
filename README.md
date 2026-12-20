@@ -1,3 +1,5 @@
+<img src="frontend/public/icon-192.png" alt="Shaadi Seating Solver logo: a grid of nine tables, one warm (yellow) and one draughty (blue)" width="72" height="72" />
+
 # Shaadi Seating Solver
 
 Seat every wedding guest in seconds: elders near the heaters, wheelchair users at accessible tables, households together, feuding relatives apart. Built for the WeMakeDevs x AWS Builder Center Winter Hacks, December 2026.

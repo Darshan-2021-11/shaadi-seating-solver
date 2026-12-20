@@ -58,7 +58,7 @@ export default function Shell({ nav, children }: { nav?: ShellNav; children: Rea
       <aside className="sh-side">
         <div className="sh-top">
           <h1 className="sh-brand">
-            <a href="#/">Shaadi Seating Solver</a>
+            <a href="#/"><img className="sh-logo" src="/favicon.svg" alt="" width="28" height="28" />Shaadi Seating Solver</a>
           </h1>
           {demo && <span className="demo-badge">Demo mode</span>}
         </div>
