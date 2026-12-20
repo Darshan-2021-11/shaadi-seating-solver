@@ -30,8 +30,8 @@ Being upfront about what is finished:
 | Feature | Status |
 |---|---|
 | Events, hall editor, guests, rules, 4-seed solve, pins, keep-seats recalculation, drag edit, export, share | Done, live |
-| Chaos Cap re-seat with preview, Accept and Discard (CP-SAT) | Done, being deployed (see note below) |
-| CP-SAT fallback when the heuristic breaks a hard rule | Done, being deployed |
+| Chaos Cap re-seat with preview, Accept and Discard (CP-SAT) | Done, live |
+| CP-SAT fallback when the heuristic breaks a hard rule | Done, live |
 | Every plan re-checked before it is saved (capacity, wheelchair, draughty elders, keep-apart, pins, all scoreboard numbers) | Done, but it reuses the solver's scoring code rather than a separate auditor |
 | Solver code has no AWS or OR-Tools imports; CP-SAT runs in its own Lambda | Done; a test that enforces it is planned |
 | Protection against rule edits made while a solve is running (versioned snapshots, conditional writes) | Not done. Previews need an explicit Accept, and the app shows "plan out of date" after edits, but the server does not yet check versions |
@@ -44,6 +44,19 @@ Note: the Chaos Cap and the CP-SAT fallback were built after the video was recor
 We built plain-English rule entry: type or say "keep Ramesh Mama away from Suresh Mama", Amazon Bedrock (Nova Lite, ap-south-1) turns it into a rule, and you tick it before it is added. The Lambda, IAM permissions, route, frontend box and voice input are all in the repo, with tests.
 
 When we tried to use it, the Bedrock console opened normally, but every model call failed with `ValidationException: Operation not allowed` and the message "Your account is currently being verified". There was no estimate of how long verification would take. We opened an AWS Support case and, rather than fake the feature, shipped it behind a stack parameter, `AiRulesEnabled` (default `false`, so no Bedrock resources are deployed). When the account is verified, it is one deploy to turn on: `make deploy AI_RULES=true`.
+
+## See it yourself
+
+Read-only links to events on the live app, made by `scripts/make_showcase.py`. All names are made up, and no hall uses equal tables. Open them in any browser; they show the real plan and scoreboard.
+
+| Scenario | What you should see | Link |
+|---|---|---|
+| Demo wedding: 120 guests, 14 tables of 6 to 14 seats | Plan from the 4 annealing runs, 0 hard rules broken | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/r161girdvyS0qq9o3B0scg?t=mWs1c0lUo7ztJg94claI_hT8mkD0aOxVqu7eQcd_DMA) |
+| Same wedding after 4 late guests, Chaos Cap 10 (CP-SAT) | New guests seated, 0 existing guests moved | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/ajOLWZ-GKrNWX7OU35fhew?t=24eM-uSQPROOgIobVTdmUbnznRbBz-PFGFUZUcxCOuY) |
+| Tight hall: tables of 7 and 5, late family of 4 | Cap 0 was proven impossible ("No plan fits with at most 0 people moving. Try 10."); with cap 10 only 2 guests moved | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/7NsalWW1rhOthn8KTX8hoA?t=hfzPYjUI1-jGUBJmRSyiE8b2imr6QZXAbdeiS19_sqc) |
+| Impossible hall: tables of 4 and 2, two families of 3 | The CP-SAT fallback proved no seating fits; the scoreboard says so and shows the best attempt | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/Cb6VRHVsHqQVFartpM3Tgg?t=R2UFu8tSzyK1bqBkc0SavNgkOygssQWcF_7nKM8Tdxw) |
+
+To try the Chaos Cap buttons yourself: create an event, upload `demo/fixtures/sharma-verma-wedding.csv`, find a plan, add a late guest in Guests, then open Plan and use "Most people allowed to change tables". These events end in February 2027, and their data is deleted 7 days after that.
 
 ## Architecture
 
