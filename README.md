@@ -15,11 +15,35 @@ Seat every wedding guest in seconds: elders near the heaters, wheelchair users a
 - **Solve.** Four solver runs go in parallel on AWS Step Functions (Express workflow, Map state) with different seeds, and the best-scoring plan is kept.
 - **Pin guests** to a table on the plan.
 - **Recalculate keeping seats.** Re-solve with as few moves as possible. The app shows which guests moved and which were added.
+- **Chaos Cap for late RSVPs (CP-SAT).** Choose how many existing guests may change tables (0, 10, 20, 50 or Unlimited; new guests never count). Google OR-Tools CP-SAT returns a plan that breaks no hard rule and moves as few people as possible, or proves no such plan exists and suggests a bigger cap. The result is a preview: the current plan changes only when you press Accept.
+- **CP-SAT safety net.** If the four annealing runs cannot meet every hard rule, CP-SAT gets 8 seconds to find a plan that does, or to prove that no plan can. Most events never need it, so it adds no cost to a normal solve.
 - **Drag to edit** the plan, with a live score.
 - **Export and share.** CSV export, printable table cards, and a read-only share link.
-- **Plain-English rules with Amazon Bedrock.** Built behind a switch (`AiRulesEnabled`). It is disabled for now, pending AWS account verification.
+- **Plain-English rules with Amazon Bedrock (partially done).** Built and tested behind a switch (`AiRulesEnabled`), but turned off in the live app. See [Amazon Bedrock: what happened](#amazon-bedrock-what-happened).
 
-The solver is a heuristic (greedy start, then simulated annealing). It does not prove a plan is the best possible.
+Normal solves use a heuristic (greedy start, then simulated annealing), which does not prove a plan is the best possible. CP-SAT is used where proofs matter: late-RSVP re-seats with a Chaos Cap, and as a fallback when the heuristic breaks a hard rule.
+
+## Status
+
+Being upfront about what is finished:
+
+| Feature | Status |
+|---|---|
+| Events, hall editor, guests, rules, 4-seed solve, pins, keep-seats recalculation, drag edit, export, share | Done, live |
+| Chaos Cap re-seat with preview, Accept and Discard (CP-SAT) | Done, being deployed (see note below) |
+| CP-SAT fallback when the heuristic breaks a hard rule | Done, being deployed |
+| Every plan re-checked before it is saved (capacity, wheelchair, draughty elders, keep-apart, pins, all scoreboard numbers) | Done, but it reuses the solver's scoring code rather than a separate auditor |
+| Solver code has no AWS or OR-Tools imports; CP-SAT runs in its own Lambda | Done; a test that enforces it is planned |
+| Protection against rule edits made while a solve is running (versioned snapshots, conditional writes) | Not done. Previews need an explicit Accept, and the app shows "plan out of date" after edits, but the server does not yet check versions |
+| Plain-English and voice rules with Amazon Bedrock | Partially done: built and tested, switched off (see below) |
+
+Note: the Chaos Cap and the CP-SAT fallback were built after the video was recorded, so they are not in the demo video.
+
+## Amazon Bedrock: what happened
+
+We built plain-English rule entry: type or say "keep Ramesh Mama away from Suresh Mama", Amazon Bedrock (Nova Lite, ap-south-1) turns it into a rule, and you tick it before it is added. The Lambda, IAM permissions, route, frontend box and voice input are all in the repo, with tests.
+
+When we tried to use it, the Bedrock console opened normally, but every model call failed with `ValidationException: Operation not allowed` and the message "Your account is currently being verified". There was no estimate of how long verification would take. We opened an AWS Support case and, rather than fake the feature, shipped it behind a stack parameter, `AiRulesEnabled` (default `false`, so no Bedrock resources are deployed). When the account is verified, it is one deploy to turn on: `make deploy AI_RULES=true`.
 
 ## Architecture
 
@@ -106,6 +130,26 @@ Measured on the deployed stack (Lambda 1769 MB, arm64, ap-south-1), 3 solves of 
 | 400 guests (synthetic, 10 wheelchair tables, 20 keep-apart rules) | 40 x 10 | 297 ms | 377 ms | 97 MB | 0 |
 
 Going from 120 to 400 guests adds about 20 ms per worker, because the step count is fixed. The four workers run at the same time, so a solve takes well under a second of compute. Memory stays under 100 MB at both sizes. The trade-off is that a bigger hall gets the same number of steps, so quality per guest drops slowly as events grow. Raising the step count for big events is a one-line change.
+
+### CP-SAT: the Chaos Cap and the safety net
+
+The annealing solver is fast, but it treats hard rules as big penalties, so it cannot promise a plan breaks none, and on a late RSVP it can move more people than needed. For those cases a second engine, Google OR-Tools CP-SAT, runs in its own Lambda (OR-Tools is about 65 MB, so the other functions stay small):
+
+- **Hard rules are real constraints.** A unit's possible tables exclude any table that would break the wheelchair, draughty-elder or pin rules, keep-apart pairs can never share a table, and no table goes over capacity. Any plan it returns breaks zero hard rules.
+- **Chaos Cap.** The number of existing guests whose table changes must be at most K. Guests who were not in the old plan never count. Within the cap it first moves as few people as possible, then maximises the same score as the annealing solver.
+- **Proof of infeasibility.** If no plan fits the cap, CP-SAT says so (status `INFEASIBLE`) and the app suggests the next cap up. If it runs out of its 8-second budget without an answer, the app says that instead of guessing.
+- **Fallback, not replacement.** Normal solves still use the 4 annealing runs. CP-SAT is called only for Chaos Cap re-seats, and when the best annealing plan breaks a hard rule. It starts from the annealing plan as a hint and is kept only if it is better.
+
+Why not use CP-SAT for everything? We benchmarked a prototype of both on the same problems (local machine, same scoring):
+
+| Test | Annealing (4 seeds) | CP-SAT |
+|---|---|---|
+| Full solve, 120 guests | score 543 in 0.7 s | 495 after 2 s, 550 after 10 s, not proven best after 30 s |
+| Full solve, 400 guests | score 552 in 0.8 s | 383 after 2 s, 537 after 30 s |
+| Late RSVP, demo wedding (4 new guests, spare seats) | 0 guests moved | 0 moved, proven best in under 0.3 s |
+| Late RSVP, nearly full 400-guest hall (12 new guests) | 43 guests moved | Cap 0 and 10: proven impossible in under 1 s. Cap 20 or more: 12 moved, higher score (516 vs 331) |
+
+So annealing stays on full solves, where it is faster and as good, and CP-SAT handles the cases where a guarantee or a proof is worth the extra time.
 
 ### Data model
 
