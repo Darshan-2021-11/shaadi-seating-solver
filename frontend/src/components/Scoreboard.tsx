@@ -1,15 +1,32 @@
 import type { EventView, SolveView } from "../api/types";
 import { useDemoMode } from "../lib/demoMode";
+import { isManual } from "../lib/plan";
 import "./Scoreboard.css";
 
 export default function Scoreboard({ solve, editing = false }: { event: EventView; solve: SolveView | null; editing?: boolean }) {
   const demo = useDemoMode();
   if (solve?.status !== "DONE" || !solve.result) return null;
-  const { hardViolations, metrics: m, candidates, bestSeed } = solve.result;
+  const { hardViolations, metrics: m, candidates, bestSeed, solver, hardRulesImpossible, fallbackTimedOut, message } = solve.result;
+  const manual = editing || isManual(solve);
+  const solverText =
+    solver === "cpsat"
+      ? "CP-SAT (OR-Tools) re-seat: fewest moves first, then best score"
+      : solver === "cpsat-fallback"
+        ? "CP-SAT fallback: annealing broke a rule, CP-SAT found a plan that breaks none"
+        : hardRulesImpossible
+          ? "Annealing plan kept: CP-SAT proved no plan can keep every rule"
+          : fallbackTimedOut
+            ? "Annealing plan kept: the CP-SAT fallback did not finish"
+            : null;
 
   return (
     <section className="card scoreboard" data-testid="scoreboard" aria-labelledby="scoreboard-heading">
       <h2 id="scoreboard-heading">Scoreboard</h2>
+      {hardRulesImpossible && !editing && (
+        <p className="sb-impossible" role="status" data-testid="rules-impossible">
+          {message ?? "No seating can satisfy every rule with this hall; the plan below breaks as few as possible."}
+        </p>
+      )}
       <div className="sb-tiles">
         <div className={hardViolations === 0 ? "sb-tile sb-ok" : "sb-tile sb-bad"} data-testid="tile-broken">
           <span className="sb-label">Rules broken</span>
@@ -35,12 +52,12 @@ export default function Scoreboard({ solve, editing = false }: { event: EventVie
             <span className="sb-value">{m.pinsKept}</span>
           </div>
         )}
-        {candidates.length === 0 || editing ? (
+        {manual ? (
           <div className="sb-tile sb-runs" data-testid="tile-runs">
             <span className="sb-label">{demo ? "Manual edit" : "Your edited seating"}</span>
             <span className="sb-edit-note">{editing ? "Unsaved changes" : "Saved by hand, not from the solver"}</span>
           </div>
-        ) : demo ? (
+        ) : demo && candidates.length > 0 ? (
           <div className="sb-tile sb-runs" data-testid="tile-runs">
             <span className="sb-label">Solver runs</span>
             <ul>
@@ -55,6 +72,12 @@ export default function Scoreboard({ solve, editing = false }: { event: EventVie
             <span className="sb-caption">Best of 4 parallel runs on AWS Step Functions + Lambda</span>
           </div>
         ) : null}
+        {demo && !editing && solverText && (
+          <div className="sb-tile sb-runs" data-testid="tile-solver">
+            <span className="sb-label">Solver</span>
+            <span className="sb-edit-note">{solverText}</span>
+          </div>
+        )}
       </div>
     </section>
   );

@@ -21,6 +21,8 @@ import type {
   ImportGuestsResponse,
   EvaluateResponse,
   ParseRulesResponse,
+  ChaosCap,
+  ReseatPreviewResponse,
   ReadAuth,
   ShareResponse,
   SolveMetrics,
@@ -47,6 +49,8 @@ interface FakeRun {
 interface FakeEvent {
   event: EventView;
   runs: Map<string, FakeRun>;
+  /** Unaccepted re-seat previews, by run id. They are never the event's plan. */
+  previews?: Map<string, { solve: SolveView; basedOn: string }>;
   viewToken?: string;
   /** Highest table number ever issued, so ids are never reused. */
   maxTableNo?: number;
@@ -812,6 +816,83 @@ export function createFakeClient(onActivity: (e: ActivityEntry) => void): ApiCli
         if (i < 0) throw new ApiError("NOT_FOUND", "Rule not found", 404);
         event.constraints.splice(i, 1);
         return { deleted: constraintId };
+      });
+    },
+
+    reseatPreview(eventId: string, _token: string, cap: ChaosCap): Promise<ReseatPreviewResponse> {
+      return run("POST", `/events/${enc(eventId)}/reseat-preview`, 200, () => {
+        const fe = load(eventId);
+        const base = fe.event.latestSolve;
+        if (!base || base.status !== "DONE" || !base.result) {
+          throw new ApiError("NO_PLAN", "Make a seating plan before re-seating.", 409);
+        }
+        const result = solveSimply(fe.event, base.result.assignment);
+        const moved = result.metrics.guestsMoved ?? 0;
+        const added = result.metrics.guestsAdded ?? 0;
+        const head = { cap, seconds: 0.4, basedOn: base.runId, solve: null };
+        if (result.hardViolations > 0) {
+          return {
+            ...head,
+            status: "INFEASIBLE" as const,
+            suggestedCap: null,
+            message:
+              "No seating can satisfy every rule with this hall, even if everyone may move. Check table sizes, accessible tables and rules.",
+          };
+        }
+        if (cap !== null && moved > cap) {
+          const next = ([0, 10, 20, 50] as const).find((k) => k >= moved) ?? null;
+          return {
+            ...head,
+            status: "INFEASIBLE" as const,
+            suggestedCap: next,
+            message: `No plan fits with at most ${cap} people moving. Try ${next ?? "Unlimited"}.`,
+          };
+        }
+        const started = nowIso();
+        const runId = "r" + started.replace(/[-:]/g, "") + "-" + hex(6);
+        const solve: SolveView = {
+          runId,
+          status: "PREVIEW",
+          startedAt: started,
+          finishedAt: started,
+          executionArn: null,
+          consoleUrl: null,
+          error: null,
+          result: { ...result, bestSeed: null, source: "reseat", solver: "cpsat", candidates: [] },
+        };
+        (fe.previews ??= new Map()).set(runId, { solve, basedOn: base.runId });
+        return {
+          ...head,
+          status: "OPTIMAL" as const,
+          suggestedCap: undefined,
+          message: `Best possible plan: ${moved} existing guests change tables.`,
+          moved,
+          added,
+          bestFoundWithinTimeLimit: false,
+          solve,
+        };
+      });
+    },
+
+    acceptReseat(eventId: string, _token: string, runId: string): Promise<SolveView> {
+      return run("POST", `/events/${enc(eventId)}/reseat-preview/${enc(runId)}/accept`, 200, () => {
+        const fe = load(eventId);
+        const p = fe.previews?.get(runId);
+        if (!p) throw new ApiError("NOT_FOUND", "Preview not found", 404);
+        if (fe.event.latestSolve?.runId !== p.basedOn) {
+          throw new ApiError(
+            "STALE_PREVIEW",
+            "The guests, hall or rules changed after this preview. Preview the re-seat again.",
+            409,
+          );
+        }
+        const started = nowIso();
+        const newId = "r" + started.replace(/[-:]/g, "") + "-" + hex(6);
+        const solve: SolveView = { ...p.solve, runId: newId, status: "DONE", startedAt: started, finishedAt: started };
+        fe.runs.set(newId, { solve, polls: 2 });
+        fe.event.latestSolve = solve;
+        fe.previews?.delete(runId);
+        return solve;
       });
     },
 

@@ -127,6 +127,13 @@ export default function SolvePanel({
         <p className="sp-status sp-done">
           {isManual(solve) ? (
             demo ? "Manual edit" : "Your edited seating"
+          ) : solve.result?.solver === "cpsat" ? (
+            demo ? "Re-seated with CP-SAT (OR-Tools)" : "Re-seated: your accepted plan"
+          ) : demo && solve.result?.solver === "cpsat-fallback" ? (
+            <>
+              Done in {solve.finishedAt ? seconds(solve.startedAt, Date.parse(solve.finishedAt)) : 0}s · annealing broke a
+              rule, CP-SAT fixed it
+            </>
           ) : demo ? (
             <>
               Done in {solve.finishedAt ? seconds(solve.startedAt, Date.parse(solve.finishedAt)) : 0}s · best of 4

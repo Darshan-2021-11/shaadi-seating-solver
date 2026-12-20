@@ -1,3 +1,5 @@
+import type { ChaosCap } from "../api/types";
+import { CHAOS_CAPS, capLabel } from "../lib/useReseat";
 import Icon from "./icons";
 import "./ReseatBanner.css";
 
@@ -15,15 +17,22 @@ export default function ReseatBanner({
   onKeepSeats,
   onFullSolve,
   onDismiss,
+  cap,
+  onCapChange,
+  onPreview,
 }: {
   variant: "toast" | "inline";
   showActions?: boolean;
-  reseating: "keep" | "full" | null;
+  reseating: "keep" | "full" | "preview" | null;
   error: string | null;
   canAct: boolean;
   onKeepSeats: () => void;
   onFullSolve: () => void;
   onDismiss: () => void;
+  /** Chaos Cap picker. Shown only when onPreview is given (the API supports CP-SAT re-seat). */
+  cap?: ChaosCap;
+  onCapChange?: (cap: ChaosCap) => void;
+  onPreview?: () => void;
 }) {
   const busy = reseating !== null || !canAct;
   const toast = variant === "toast";
@@ -50,9 +59,34 @@ export default function ReseatBanner({
             </button>
             {reseating !== null && (
               <span className="rb-working" aria-live="polite">
-                {reseating === "keep" ? "Recalculating, keeping most seats…" : "Solving from scratch…"}
+                {reseating === "keep"
+                  ? "Recalculating, keeping most seats…"
+                  : reseating === "preview"
+                    ? "Working out the fewest moves…"
+                    : "Solving from scratch…"}
               </span>
             )}
+          </div>
+        )}
+        {(toast || showActions) && onPreview && (
+          <div className="rb-cap" data-testid="chaos-cap">
+            <label className="rb-cap-label">
+              <span>Most people allowed to change tables</span>
+              <select
+                value={cap === null || cap === undefined ? "any" : String(cap)}
+                disabled={busy}
+                onChange={(e) => onCapChange?.(e.target.value === "any" ? null : (Number(e.target.value) as ChaosCap))}
+              >
+                {CHAOS_CAPS.map((c) => (
+                  <option key={capLabel(c)} value={c === null ? "any" : String(c)}>
+                    {capLabel(c)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button type="button" className="rb-btn" disabled={busy} onClick={() => onPreview()}>
+              Preview re-seat
+            </button>
           </div>
         )}
         {error && (

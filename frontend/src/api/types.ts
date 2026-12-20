@@ -8,8 +8,9 @@ export interface GuestSummary { guests: number; households: number; groups: numb
 export interface Violation { code: string; tableId: string | null; guestIds: string[]; message: string; }
 export interface SolveMetrics { guestsSeated: number; tablesUsed: number; eldersAtWarm: number; eldersTotal: number; withGroupmatePct: number; apartSatisfied: number; apartTotal: number; togetherSatisfied: number; togetherTotal: number; pinsKept?: number; guestsMoved?: number; guestsAdded?: number; }
 export interface CandidateSummary { seed: number; score: number; hardViolations: number; elapsedMs: number; }
-export interface SolveResult { /** Null for a manual edit. */ bestSeed: number | null; /** "manual" for a plan saved from the drag editor. */ source?: "manual" | "solver"; score: number; hardViolations: number; violations: Violation[]; assignment: Record<string, string[]>; metrics: SolveMetrics; candidates: CandidateSummary[]; }
-export type SolveStatus = "RUNNING" | "DONE" | "FAILED";
+export type SolverName = "annealing" | "cpsat" | "cpsat-fallback";
+export interface SolveResult { /** Null for a manual edit or a CP-SAT plan. */ bestSeed: number | null; /** "manual" for a plan saved from the drag editor, "reseat" for an accepted re-seat preview. */ source?: "manual" | "solver" | "reseat"; /** Which solver produced the plan (older plans have none). */ solver?: SolverName; /** CP-SAT proved no seating can satisfy every rule; the plan breaks as few as possible. */ hardRulesImpossible?: boolean; /** The CP-SAT fallback ran out of time or failed; the annealing plan is kept. */ fallbackTimedOut?: boolean; /** Plain-language note about the plan, e.g. why it breaks a rule. */ message?: string; score: number; hardViolations: number; violations: Violation[]; assignment: Record<string, string[]>; metrics: SolveMetrics; candidates: CandidateSummary[]; }
+export type SolveStatus = "RUNNING" | "DONE" | "FAILED" | "PREVIEW";
 export interface SolveView { runId: string; status: SolveStatus; startedAt: string; finishedAt: string | null; executionArn: string | null; consoleUrl: string | null; result: SolveResult | null; error: { code: string; message: string } | null; }
 export interface EventFeatures { aiRules?: boolean; workflowType?: "STANDARD" | "EXPRESS"; }
 export interface EventView { eventId: string; name: string; createdAt: string; tables: TableView[]; guests: GuestView[]; guestSummary: GuestSummary | null; constraints: ConstraintView[]; latestSolve: SolveView | null; /** Feature switches: aiRules gates the plain-English rules box. */ features?: EventFeatures; /** Optional "YYYY-MM-DD" the event ends on. */ endDate?: string | null; /** Epoch seconds when all event data is deleted. */ expiresAt?: number; }
@@ -27,6 +28,11 @@ export interface GuestRow { name: string; household?: string; group?: string; ta
 export interface RsvpRequest { add: GuestRow[]; remove: string[]; }
 export interface RsvpResponse { guestCount: number; summary: GuestSummary; added: GuestView[]; removed: string[]; removedConstraints: string[]; }
 export interface StartSolveOptions { keepSeatsFrom?: string; /** Save this guestId -> tableId map as a manual plan (returns a DONE solve). */ manualAssignment?: Record<string, string>; }
+/** Chaos Cap: the most existing guests allowed to change tables. null = Unlimited. */
+export type ChaosCap = 0 | 10 | 20 | 50 | null;
+export type ReseatStatus = "OPTIMAL" | "FEASIBLE" | "INFEASIBLE" | "UNKNOWN";
+/** POST /events/{eventId}/reseat-preview. `solve` (status PREVIEW) is set only when a plan was found; nothing is saved as the plan until it is accepted. */
+export interface ReseatPreviewResponse { status: ReseatStatus; cap: ChaosCap; message: string; seconds: number; basedOn: string; /** Smallest cap that fits, when this one proved too tight (null: Unlimited, or nothing fits). */ suggestedCap: ChaosCap | undefined; moved?: number; added?: number; /** FEASIBLE: the best plan found within the time limit, not proven best. */ bestFoundWithinTimeLimit?: boolean; solve: SolveView | null; }
 /** Read auth. A view token is sent as x-view-token and never stored. */
 export interface ReadAuth { editToken?: string; viewToken?: string; }
 export interface ShareResponse { viewToken: string; }
@@ -47,6 +53,10 @@ export interface ApiClient {
   shareEvent?(eventId: string, token: string): Promise<ShareResponse>;
   /** GET /events/{eventId}/solves/latest, with an edit or view token. */
   getLatestSolve?(eventId: string, auth: ReadAuth): Promise<SolveView>;
+  /** POST /events/{eventId}/reseat-preview: CP-SAT re-seat with a Chaos Cap. Returns a preview; the plan is unchanged. */
+  reseatPreview?(eventId: string, token: string, cap: ChaosCap): Promise<ReseatPreviewResponse>;
+  /** POST /events/{eventId}/reseat-preview/{runId}/accept: makes the preview the current plan. */
+  acceptReseat?(eventId: string, token: string, runId: string): Promise<SolveView>;
   /** POST /events/{eventId}/evaluate with a full guestId -> tableId map. */
   evaluatePlan?(eventId: string, token: string, assignment: Record<string, string>): Promise<EvaluateResponse>;
   /** POST /events/{eventId}/tables/{tableId}/warmth. Optional, so older clients and mocks stay valid. */

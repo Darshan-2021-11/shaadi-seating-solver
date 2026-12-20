@@ -124,3 +124,40 @@
   flex: 1;
   margin: 0;
 }
+
+.rb-cap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 2px solid var(--border);
+}
+
+.rb-cap-label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--fs-sm);
+  color: var(--muted);
+}
+
+.rb-cap-label select {
+  min-height: 40px;
+  min-width: 8rem;
+}
+
+.rb-cap .rb-btn {
+  min-height: 40px;
+}
+
+.rb-preview .rb-text {
+  margin-bottom: var(--space-1);
+}
+
+.rb-preview .rb-sub {
+  margin: 0 0 var(--space-2);
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}

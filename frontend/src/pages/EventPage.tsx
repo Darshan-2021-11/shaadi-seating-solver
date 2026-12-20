@@ -5,6 +5,7 @@ import ConstraintsPanel from "../components/ConstraintsPanel";
 import GuestsSection from "../components/GuestsSection";
 import HallSection from "../components/HallSection";
 import ReseatBanner from "../components/ReseatBanner";
+import ReseatPreviewCard from "../components/ReseatPreviewCard";
 import PlanSection from "../components/PlanSection";
 import { hasDeleteEvent, isTimeout } from "../api/client";
 import "../components/MyEvents.css";
@@ -241,6 +242,15 @@ export default function EventPage({
   const outOfDate = staleRun !== null && solve?.status === "DONE" && solve.runId === staleRun;
   const showBanner = !dismissed && (outOfDate || banner.reseating !== null || banner.error !== null);
 
+  const previewPlan = banner.preview?.response.solve ?? null;
+  // The chart and scoreboard read DONE plans, so a preview is shown as one while it is only a preview.
+  const shownSolve: SolveView | null = previewPlan ? { ...previewPlan, status: "DONE" } : solve;
+  const shownHighlight = previewPlan
+    ? { moved: banner.preview!.moved, added: banner.preview!.added }
+    : reseat && solve?.runId === reseat.runId
+      ? { moved: reseat.moved, added: reseat.added }
+      : null;
+
   const section = routeSection ?? defaultSection(event);
   const planStatus =
     solve?.status === "DONE" ? (outOfDate ? "Out of date" : "Done") : solve?.status === "RUNNING" ? "Running" : "Not run";
@@ -279,6 +289,9 @@ export default function EventPage({
             onKeepSeats={() => void banner.keepSeats()}
             onFullSolve={() => void banner.fullSolve()}
             onDismiss={() => setDismissed(true)}
+            cap={banner.cap}
+            onCapChange={banner.setCap}
+            onPreview={banner.canPreview ? () => void banner.previewReseat() : undefined}
           />
         )}
         {section === "plan" && outOfDate && (
@@ -291,6 +304,17 @@ export default function EventPage({
             onKeepSeats={() => void banner.keepSeats()}
             onFullSolve={() => void banner.fullSolve()}
             onDismiss={() => undefined}
+            cap={banner.cap}
+            onCapChange={banner.setCap}
+            onPreview={banner.canPreview ? () => void banner.previewReseat() : undefined}
+          />
+        )}
+        {banner.preview && (
+          <ReseatPreviewCard
+            preview={banner.preview}
+            current={solve}
+            onAccept={() => void banner.acceptPreview()}
+            onDiscard={banner.discardPreview}
           />
         )}
         {section === "plan" && reseat && solve?.runId === reseat.runId && noticeDismissed !== reseat.runId && (
@@ -308,11 +332,12 @@ export default function EventPage({
         {section === "plan" && (
           <PlanSection
             event={event}
-            solve={solve}
+            solve={shownSolve}
             onSolveChange={setSolve}
-            highlight={reseat && solve?.runId === reseat.runId ? { moved: reseat.moved, added: reseat.added } : null}
-            outOfDate={outOfDate}
-            tablesUsed={tablesUsed}
+            highlight={shownHighlight}
+            previewing={previewPlan !== null}
+            outOfDate={outOfDate && previewPlan === null}
+            tablesUsed={previewPlan ? tablesUsedText(event, shownSolve) : tablesUsed}
             onConstraintsChanged={reload}
           />
         )}

@@ -64,5 +64,8 @@ export function normalizeSolve<T extends SolveView | null>(s: T): T {
 }
 
 export function isManual(solve: SolveView | null): boolean {
-  return solve?.result?.source === "manual" || (solve?.result != null && solve.result.bestSeed === null);
+  const r = solve?.result;
+  if (!r) return false;
+  if (r.source === "reseat" || r.solver === "cpsat" || r.solver === "cpsat-fallback") return false;
+  return r.source === "manual" || r.bestSeed === null;
 }

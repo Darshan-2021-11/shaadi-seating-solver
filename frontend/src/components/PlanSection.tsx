@@ -33,6 +33,7 @@ export default function PlanSection({
   outOfDate,
   tablesUsed,
   onConstraintsChanged,
+  previewing = false,
 }: {
   event: EventView;
   solve: SolveView | null;
@@ -42,6 +43,8 @@ export default function PlanSection({
   tablesUsed: string | null;
   /** Pins were added or removed. Reload the event only: a pin where the guest already sits leaves the plan as it is. */
   onConstraintsChanged?: () => void;
+  /** `solve` is an unsaved re-seat preview: no editing or exporting until it is accepted. */
+  previewing?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [base, setBase] = useState<GuestAssignment>({});
@@ -59,7 +62,7 @@ export default function PlanSection({
   const actionsRef = useRef<HTMLDivElement>(null);
 
   const done = solve?.status === "DONE" && solve.result !== null;
-  const canEdit = typeof api.evaluatePlan === "function" && done;
+  const canEdit = typeof api.evaluatePlan === "function" && done && !previewing;
   const planMap = useMemo(() => (done && solve?.result ? toGuestMap(solve.result.assignment) : {}), [done, solve]);
   const complete = event.guests.length > 0 && event.guests.every((g) => planMap[g.id] !== undefined);
   const locked = useMemo(() => lockedGuestIds(event, pinnedGuestIds(event)), [event]);
@@ -338,7 +341,7 @@ export default function PlanSection({
             : undefined
         }
       />
-      {done && solve && (
+      {done && solve && !previewing && (
         <section className="card" data-testid="plan-actions" aria-label="Plan actions">
           <ExportBar event={event} solve={solve} barRef={actionsRef}>
             <SharePopover eventId={event.eventId} anchorRef={actionsRef} />

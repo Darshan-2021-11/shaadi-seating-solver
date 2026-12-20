@@ -17,6 +17,8 @@ import type {
   StartSolveOptions,
   SolveView,
   Warmth,
+  ChaosCap,
+  ReseatPreviewResponse,
 } from "./types";
 import { normalizeSolve } from "../lib/plan";
 
@@ -223,6 +225,24 @@ export function createHttpClient(
       ),
     shareEvent: (eventId: string, token: string) =>
       call<ShareResponse>("POST", `/events/${enc(eventId)}/share`, eventId, {}, token),
+    reseatPreview: async (eventId: string, token: string, cap: ChaosCap) => {
+      const p = (
+        await call<{ preview: ReseatPreviewResponse }>("POST", `/events/${enc(eventId)}/reseat-preview`, eventId, { cap }, token)
+      ).preview;
+      return p.solve ? { ...p, solve: normalizeSolve(p.solve) } : p;
+    },
+    acceptReseat: async (eventId: string, token: string, runId: string) =>
+      normalizeSolve(
+        (
+          await call<{ solve: SolveView }>(
+            "POST",
+            `/events/${enc(eventId)}/reseat-preview/${enc(runId)}/accept`,
+            eventId,
+            {},
+            token,
+          )
+        ).solve,
+      ),
     evaluatePlan: (eventId: string, token: string, assignment: Record<string, string>) =>
       call<EvaluateResponse>("POST", `/events/${enc(eventId)}/evaluate`, eventId, { assignment }, token),
     setTableWarmth: async (eventId: string, tableId: string, warmth: Warmth) =>
