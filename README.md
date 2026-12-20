@@ -8,24 +8,25 @@ Seat every wedding guest in seconds: elders near the heaters, wheelchair users a
 
 ## Features
 
-- **Events list.** Each event has an end date. Its data is deleted 7 days after that date (DynamoDB TTL).
-- **Hall editor.** Tables, seats per table, warm or draughty, accessible. All of it can be edited after the event is created.
-- **Guests.** Import a CSV (households, groups, elder and wheelchair tags), browse by tab, search, add and remove guests, and handle late RSVPs.
-- **Rules.** Keep-apart and keep-together rules between guests.
-- **Solve.** Four solver runs go in parallel on AWS Step Functions (Express workflow, Map state) with different seeds, and the best-scoring plan is kept.
-- **Pin guests** to a table on the plan.
-- **Recalculate keeping seats.** Re-solve with as few moves as possible. The app shows which guests moved and which were added.
-- **Chaos Cap for late RSVPs (CP-SAT).** Choose how many existing guests may change tables (0, 10, 20, 50 or Unlimited; new guests never count). Google OR-Tools CP-SAT returns a plan that breaks no hard rule and moves as few people as possible, or proves no such plan exists and suggests a bigger cap. The result is a preview: the current plan changes only when you press Accept.
-- **CP-SAT safety net.** If the four annealing runs cannot meet every hard rule, CP-SAT gets 8 seconds to find a plan that does, or to prove that no plan can. Most events never need it, so it adds no cost to a normal solve.
-- **Drag to edit** the plan, with a live score.
-- **Export and share.** CSV export, printable table cards, and a read-only share link.
+- **Events.** A list of active and past events. Each event has an end date, and its data is deleted automatically 7 days later (DynamoDB TTL).
+- **Hall editor.** Any number of tables with their own seat counts (2 to 20), each marked warm, normal or draughty, and wheelchair-accessible or not. The hall stays editable after the event is created.
+- **Guests.** CSV import with households, groups and elder or wheelchair tags; tabs and search; guests can be added and removed at any time, including late RSVPs.
+- **Rules.** Keep-apart and keep-together rules between any two guests, shown as plain sentences.
+- **Solve.** Four solver runs start in parallel on AWS Step Functions (Express workflow, Map state), each with a different seed, and the best-scoring plan wins.
+- **Pins.** Any guest can be pinned to a table directly on the plan.
+- **Recalculate keeping seats.** After a change, the plan is re-solved with as few moves as possible, and the guests who moved or were added are highlighted.
+- **Chaos Cap for late RSVPs.** The organiser sets how many existing guests may change tables: 0, 10, 20, 50 or unlimited. Newly added guests never count against the cap. An exact solver (Google OR-Tools CP-SAT) returns a plan that breaks no hard rule and moves the fewest people, or proves that no such plan exists and names the smallest cap that works. The result is a preview; the live plan changes only on Accept.
+- **CP-SAT safety net.** When the four annealing runs cannot meet every hard rule, CP-SAT gets 8 seconds to find a plan that does or to prove that none exists. Events that annealing already solves never call it, so it adds no cost to them.
+- **Drag editing** with a live score; a table that breaks a rule turns red.
+- **Export and share.** CSV export, printable table cards and a read-only share link.
+- **Example events.** The Events page lists real example events on the live site, so anyone can open solved plans without creating an event.
 - **Plain-English rules with Amazon Bedrock (partially done).** Built and tested behind a switch (`AiRulesEnabled`), but turned off in the live app. See [Amazon Bedrock: what happened](#amazon-bedrock-what-happened).
 
 Normal solves use a heuristic (greedy start, then simulated annealing), which does not prove a plan is the best possible. CP-SAT is used where proofs matter: late-RSVP re-seats with a Chaos Cap, and as a fallback when the heuristic breaks a hard rule.
 
 ## Status
 
-Being upfront about what is finished:
+What is finished and what is not:
 
 | Feature | Status |
 |---|---|
@@ -33,7 +34,7 @@ Being upfront about what is finished:
 | Chaos Cap re-seat with preview, Accept and Discard (CP-SAT) | Done, live |
 | CP-SAT fallback when the heuristic breaks a hard rule | Done, live |
 | Every plan re-checked before it is saved (capacity, wheelchair, draughty elders, keep-apart, pins, all scoreboard numbers) | Done, but it reuses the solver's scoring code rather than a separate auditor |
-| Solver code has no AWS or OR-Tools imports; CP-SAT runs in its own Lambda | Done; a test that enforces it is planned |
+| Solver code has no AWS imports; only `seating/cpsat.py` imports OR-Tools, and only the cpsat Lambda loads it | Done; a test that enforces it is planned |
 | Protection against rule edits made while a solve is running (versioned snapshots, conditional writes) | Not done. Previews need an explicit Accept, and the app shows "plan out of date" after edits, but the server does not yet check versions |
 | Plain-English and voice rules with Amazon Bedrock | Partially done: built and tested, switched off (see below) |
 
@@ -47,7 +48,7 @@ When we tried to use it, the Bedrock console opened normally, but every model ca
 
 ## See it yourself
 
-Read-only links to events on the live app, made by `scripts/make_showcase.py`. All names are made up, and no hall uses equal tables. Open them in any browser; they show the real plan and scoreboard.
+Every event below is a real event on the live app, solved by the deployed solver. They are also listed under **Example events** on the app's Events page. The links open a read-only view with the plan and scoreboard. All names are made up, and no hall uses equal tables. They were created with `scripts/make_showcase.py` and `scripts/make_showcase_more.py`.
 
 | Scenario | What you should see | Link |
 |---|---|---|
@@ -55,8 +56,12 @@ Read-only links to events on the live app, made by `scripts/make_showcase.py`. A
 | Same wedding after 4 late guests, Chaos Cap 10 (CP-SAT) | New guests seated, 0 existing guests moved | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/ajOLWZ-GKrNWX7OU35fhew?t=24eM-uSQPROOgIobVTdmUbnznRbBz-PFGFUZUcxCOuY) |
 | Tight hall: tables of 7 and 5, late family of 4 | Cap 0 was proven impossible ("No plan fits with at most 0 people moving. Try 10."); with cap 10 only 2 guests moved | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/7NsalWW1rhOthn8KTX8hoA?t=hfzPYjUI1-jGUBJmRSyiE8b2imr6QZXAbdeiS19_sqc) |
 | Impossible hall: tables of 4 and 2, two families of 3 | The CP-SAT fallback proved no seating fits; the scoreboard says so and shows the best attempt | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/Cb6VRHVsHqQVFartpM3Tgg?t=R2UFu8tSzyK1bqBkc0SavNgkOygssQWcF_7nKM8Tdxw) |
+| Haldi morning: 48 guests, 7 tables of 6 to 10 seats, 2 apart and 2 together rules | Plan with 0 hard rules broken | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/MyPj2GkQ0EJQKIcuXuRL-w?t=Gn372x9xddz43l2vEXz0UsDawsVKXce48gKEbWDBIYs) |
+| Mehendi lunch: 90 guests, 11 tables of 6 to 12 seats, 4 apart and 3 together rules, then a late family of 4 with Chaos Cap 20 | 0 hard rules broken; late family seated with 0 existing guests moved | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/xYX7Rz-ddfLpid_ZX8OKgg?t=76jApe0Jm_LgZspIIzXofc1FClLU_-KlSs2B0OY_bEc) |
+| Sangeet night: 220 guests, 23 tables of 8 to 14 seats, 10 apart and 6 together rules | Plan with 0 hard rules broken | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/NyPMG4fGt-3oMolSPunRHg?t=oKNZsm5-I3RoNjBTMkuscDo-BfHfOjS2V67NhrqfSWI) |
+| Reception: 390 guests, 40 tables of 8 to 12 seats (400 seats, the maximum), 20 apart and 10 together rules | 1 hard rule broken: one wheelchair user at a table without wheelchair space. The CP-SAT fallback ran but hit its 8-second limit, so the plan is shown with that violation listed and a time-out note. This is a known limit at the largest size | [open](https://main.d173emqz87pvbh.amplifyapp.com/#/v/5HmtManRHQRYDTL8_NaZYw?t=Kdd6JcHgt-IAPucDbUA8OmCk8KSSoEiEi2T0o8b-ncU) |
 
-To try the Chaos Cap buttons yourself: create an event, upload `demo/fixtures/sharma-verma-wedding.csv`, find a plan, add a late guest in Guests, then open Plan and use "Most people allowed to change tables". These events end in February 2027, and their data is deleted 7 days after that.
+To try the Chaos Cap yourself: create an event, upload `demo/fixtures/sharma-verma-wedding.csv`, find a plan, add a late guest under Guests, then open Plan and pick a value under "Most people allowed to change tables". The example events end in February 2027, and their data is deleted 7 days after that.
 
 ## Architecture
 
@@ -71,14 +76,18 @@ flowchart LR
   lapi --> sfn["Step Functions EXPRESS"]
   sfn --> map["Map x4: solve worker Lambdas"]
   map --> pick["PickBest Lambda"]
-  pick --> ddb
+  pick --> choice{"Hard rule broken?"}
+  choice -- no --> ddb
+  choice -- yes --> cpsat["CP-SAT Lambda (OR-Tools layer)"]
+  cpsat --> ddb
+  lapi --> cpsat
   lapi -.-> xray["X-Ray"]
   map -.-> xray
   lapi -.-> logs["CloudWatch Logs"]
   map -.-> logs
 ```
 
-The browser loads the React app from Amplify Hosting and calls the API. Lambda handlers read and write one DynamoDB table. "Find seating plan" starts a Step Functions Express execution. Its Map state runs four solver Lambdas, PickBest stores the best plan, and the browser polls until the plan is ready. Lambda is Python 3.12 on arm64, with X-Ray tracing on and CloudWatch Logs kept for 7 days.
+The browser loads the React app from Amplify Hosting and calls the API. Lambda handlers read and write one DynamoDB table. "Find seating plan" starts a Step Functions Express execution. Its Map state runs four solver Lambdas and PickBest keeps the best plan. If that plan still breaks a hard rule, a Choice state calls the CP-SAT Lambda before the result is stored; otherwise it is stored straight away. The browser polls until the plan is ready. Chaos Cap previews call the CP-SAT Lambda directly from the API. Lambda is Python 3.12 on arm64, with X-Ray tracing on and CloudWatch Logs kept for 7 days.
 
 ### How a solve runs
 
@@ -96,6 +105,9 @@ sequenceDiagram
   S->>W: Map: seeds 1-4 in parallel
   W->>D: read hall, guests, rules (and the previous plan for a late RSVP)
   W-->>P: 4 candidate plans with scores
+  opt best plan breaks a hard rule
+    P->>S: Choice: call CP-SAT Lambda (8 s)
+  end
   P->>D: write best plan (DONE)
   B->>A: GET /solves/{runId} (poll)
   A-->>B: plan, scoreboard, violations
@@ -103,7 +115,7 @@ sequenceDiagram
 
 ## The seating algorithm
 
-The solver lives in `backend/src/seating/` (plain Python, no dependencies) and is a heuristic: it finds a good plan fast, it does not prove the plan is the best possible one.
+The main solver lives in `backend/src/seating/search.py` and `scoring.py` (plain Python, no dependencies). It is a heuristic: it finds a good plan fast but does not prove the plan is the best possible one. The exact CP-SAT solver used for late RSVPs and as a fallback is described further down.
 
 **1. Group guests into units.** Guests of the same household, and guests joined by a "keep together" rule, are merged into one unit (union-find). The solver only ever moves whole units, so families are never split.
 
@@ -146,7 +158,7 @@ Going from 120 to 400 guests adds about 20 ms per worker, because the step count
 
 ### CP-SAT: the Chaos Cap and the safety net
 
-The annealing solver is fast, but it treats hard rules as big penalties, so it cannot promise a plan breaks none, and on a late RSVP it can move more people than needed. For those cases a second engine, Google OR-Tools CP-SAT, runs in its own Lambda (OR-Tools is about 65 MB, so the other functions stay small):
+The annealing solver is fast, but it treats hard rules as big penalties, so it cannot promise a plan breaks none, and on a late RSVP it can move more people than needed. For those cases a second engine, Google OR-Tools CP-SAT, runs in its own Lambda, so the other functions stay small:
 
 - **Hard rules are real constraints.** A unit's possible tables exclude any table that would break the wheelchair, draughty-elder or pin rules, keep-apart pairs can never share a table, and no table goes over capacity. Any plan it returns breaks zero hard rules.
 - **Chaos Cap.** The number of existing guests whose table changes must be at most K. Guests who were not in the old plan never count. Within the cap it first moves as few people as possible, then maximises the same score as the annealing solver.
@@ -166,17 +178,17 @@ So annealing stays on full solves, where it is faster and as good, and CP-SAT ha
 
 OR-Tools (about 184 MB unpacked, aarch64 wheels) lives in its own Lambda layer, used only by the `cpsat` function. A preview is stored as a `SOLVE#` item with status `PREVIEW` and never shows as the plan; Accept writes a new plan, and is refused (409) if the guests, hall, rules or plan changed since the preview.
 
-Measured on the deployed stack (cpsat function 3008 MB, arm64, ap-south-1) with `scripts/check_chaos_cap.py`:
+Measured on the deployed stack (cpsat function 3008 MB, arm64, ap-south-1) with the live check `scripts/check_chaos_cap.py`, which uses its own small test halls:
 
 | Case | Result |
 |---|---|
 | Demo wedding (120 guests) + 4 late guests, caps 0, 10, 50 | OPTIMAL, 0 existing guests moved; solver 0.03 to 0.06 s |
 | Fallback on the demo wedding, 3 full solves | fired 0 of 3 times (annealing already met every rule) |
-| Tight hall (2 tables of 6, 8 seated, late household of 4), cap 0 | INFEASIBLE proven, app suggests 10 |
+| Tight hall (2 tables of 6, 8 guests seated, late family of 4), cap 0 | INFEASIBLE proven, app suggests 10 |
 | Same hall, cap 10 | OPTIMAL, 3 moved, 4 added |
-| Impossible hall (two 3-seat tables, three households of 2) | fallback proved it impossible; annealing plan kept and flagged |
+| Impossible hall (two 3-seat tables, three families of 2) | fallback proved it impossible; annealing plan kept and flagged |
 
-cpsat Lambda `REPORT` lines: warm calls 56 to 91 ms billed; the first (cold) call about 1.9 s, because OR-Tools loads on first use; max memory 226 to 242 MB. The 400-guest comparison above comes from the local prototype and was not re-measured on Lambda. The "CP-SAT repairs a plan that annealing got wrong" path is covered by unit tests; we could not make annealing fail on a solvable hall in the live check.
+From the cpsat Lambda `REPORT` lines: warm calls 56 to 91 ms billed; the first (cold) call about 1.9 s, because OR-Tools loads on first use; max memory 226 to 242 MB. The 400-guest comparison above comes from the local prototype and was not re-measured on Lambda. The "CP-SAT repairs a plan that annealing got wrong" path is covered by unit tests; we could not make annealing fail on a solvable hall in the live check.
 
 ### Data model
 
@@ -246,7 +258,7 @@ make secret-scan      # fail if likely secrets are tracked
 
 ## Explainer video
 
-`video/` holds a Remotion project that renders a 2:50 explainer from real app footage. See `video/README.md` for the render commands and `video/ATTRIBUTION.md` for credits.
+`video/` holds a Remotion project that renders the explainer from real app footage. See `video/README.md` for the render commands and `video/ATTRIBUTION.md` for credits.
 
 ## AI tools used
 

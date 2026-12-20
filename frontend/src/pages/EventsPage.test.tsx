@@ -25,6 +25,17 @@ afterEach(() => {
 });
 
 describe("EventsPage", () => {
+  it("lists read-only example events for every visitor, even with no events of their own", () => {
+    window.localStorage.clear();
+    render(<EventsPage />);
+    expect(screen.getByTestId("events-empty")).toBeInTheDocument();
+    const cards = screen.getAllByTestId("sample-card");
+    expect(cards.length).toBeGreaterThanOrEqual(4);
+    for (const link of screen.getAllByRole("link", { name: "View plan" })) {
+      expect(link.getAttribute("href")).toMatch(/^#\/v\/[^?]+\?t=.+/);
+    }
+  });
+
   it("shows a card per event with lazy details and unavailable on failure", async () => {
     getEvent.mockImplementation((id: string) =>
       id === "ev1"

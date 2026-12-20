@@ -1,3 +1,4 @@
+import { SAMPLE_EVENTS, sampleUrl } from "../lib/samples";
 import { useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api";
 import { hasDeleteEvent } from "../api/client";
@@ -283,6 +284,25 @@ export default function EventsPage() {
           )}
         </>
       )}
+      <section className="ev-section" aria-labelledby="ev-samples-heading" data-testid="events-samples">
+        <h3 id="ev-samples-heading" className="ev-section-title">
+          Example events <span className="ev-count">{SAMPLE_EVENTS.length}</span>
+        </h3>
+        <p className="muted">Real events on this site, solved by the live solver. They open read-only.</p>
+        <ul className="ev-grid">
+          {SAMPLE_EVENTS.map((s) => (
+            <li className="ev-card" key={s.eventId} data-testid="sample-card">
+              <h3 className="ev-name">{s.name}</h3>
+              <p className="ev-meta">{s.summary}</p>
+              <div className="ev-actions">
+                <a className="ev-open" href={sampleUrl(s)}>
+                  View plan
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
     </section>
   );
 }
