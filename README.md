@@ -44,7 +44,7 @@ Note: the Chaos Cap and the CP-SAT fallback were built after the video was recor
 
 We built plain-English rule entry: type or say "keep Ramesh Mama away from Suresh Mama", Amazon Bedrock (Nova Lite, ap-south-1) turns it into a rule, and you tick it before it is added. The Lambda, IAM permissions, route, frontend box and voice input are all in the repo, with tests.
 
-When we tried to use it, the Bedrock console opened normally, but every model call failed with `ValidationException: Operation not allowed` and the message "Your account is currently being verified". There was no estimate of how long verification would take. We opened an AWS Support case and, rather than fake the feature, shipped it behind a stack parameter, `AiRulesEnabled` (default `false`, so no Bedrock resources are deployed). When the account is verified, it is one deploy to turn on: `make deploy AI_RULES=true`.
+When we tried to use it, the Bedrock console opened normally, but every model call failed. In ap-south-1 the error is `ValidationException: Operation not allowed`; in ap-southeast-1, ap-southeast-2 and ap-northeast-1 it is `AccessDeniedException: Your account is currently being verified`. `GetFoundationModelAvailability` reports `authorizationStatus: NOT_AUTHORIZED` for every model, while our IAM policy allows `bedrock:*` and the AWS Marketplace subscription actions, so the block is on the account, not our configuration. There was no estimate of how long verification would take. We opened an AWS Support case and, rather than fake the feature, shipped it behind a stack parameter, `AiRulesEnabled` (default `false`, so no Bedrock resources are deployed). When the account is verified, it is one deploy to turn on: `make deploy AI_RULES=true`.
 
 ## See it yourself
 
@@ -175,6 +175,8 @@ Why not use CP-SAT for everything? We benchmarked a prototype of both on the sam
 | Late RSVP, nearly full 400-guest hall (12 new guests) | 43 guests moved | Cap 0 and 10: proven impossible in under 1 s. Cap 20 or more: 12 moved, higher score (516 vs 331) |
 
 So annealing stays on full solves, where it is faster and as good, and CP-SAT handles the cases where a guarantee or a proof is worth the extra time.
+
+**Why annealing first, CP-SAT as the fallback (cost).** A normal solve runs 4 annealing workers at 1769 MB for about 0.24 s each: roughly 1.6 GB-s, about $0.02 per 1000 solves. Running CP-SAT first would need about 10 s at 3008 MB to reach the same score on the 120-guest wedding: roughly 29 GB-s, about 18 times the cost, and it still could not prove the plan best. So CP-SAT only runs when it adds something annealing cannot: a guarantee that no hard rule is broken, a Chaos Cap re-seat (fast, because most guests stay fixed), or a proof that no plan exists. In the live runs the fallback fired on 0 of 3 demo solves and on 1 of 8 showcase events (the 390-guest reception). Dollar figures are estimates: the Lambda price per GB-s is not verified for ap-south-1, and the CP-SAT full-solve timing comes from the local prototype.
 
 OR-Tools (about 184 MB unpacked, aarch64 wheels) lives in its own Lambda layer, used only by the `cpsat` function. A preview is stored as a `SOLVE#` item with status `PREVIEW` and never shows as the plan; Accept writes a new plan, and is refused (409) if the guests, hall, rules or plan changed since the preview.
 
